@@ -162,9 +162,10 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   └─ Strings               MacStrings.resx（英語）/ MacStrings.ja.resx（日本語）: macOS だけの文言（ほかは AppStrings を共有）
 ├─ KeepAlive.Tests           xUnit の単体テスト
 ├─ tools/notices             ThirdPartyNotices.txt を作るスクリプト
+├─ tools/StoreScreenshots    ストア登録情報のスクリーンショットを作るスクリプト
 ├─ docs/UserGuide_ja.md      使い方ガイド（英語版は UserGuide.md）
 ├─ docs/PrivacyPolicy.md     プライバシーポリシー
-├─ docs/BuildGuide.md        アプリ名・バージョン・ライセンス表示の扱い
+├─ docs/BuildGuide.md        アプリ名・バージョン・ライセンス表示・ストアのスクリーンショットの扱い
 ├─ docs/StoreListing.md      Microsoft Store の申請で Partner Center に入れる内容
 ├─ docs/MacBuildGuide.md     macOS 版のビルドと Mac App Store への提出
 ├─ docs/設計判断.md           方式比較・スリープ時の挙動・フレームワーク選定

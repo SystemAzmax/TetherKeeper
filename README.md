@@ -163,9 +163,10 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   └─ Strings               MacStrings.resx (English) / MacStrings.ja.resx (Japanese): text used only on macOS (the rest is shared from AppStrings)
 ├─ KeepAlive.Tests           xUnit unit tests
 ├─ tools/notices             Script that creates ThirdPartyNotices.txt
+├─ tools/StoreScreenshots    Script that creates the screenshots for the Store listing
 ├─ docs/UserGuide.md         User guide (Japanese version: UserGuide_ja.md)
 ├─ docs/PrivacyPolicy.md     Privacy policy
-├─ docs/BuildGuide.md        App names, versions, and license notices (in Japanese)
+├─ docs/BuildGuide.md        App names, versions, license notices, and Store screenshots (in Japanese)
 ├─ docs/StoreListing.md      Content to enter in Partner Center for the Microsoft Store submission (in Japanese, with English listing text)
 ├─ docs/MacBuildGuide.md     Building the macOS version and submitting it to the Mac App Store (in Japanese)
 ├─ docs/設計判断.md           Design decisions (in Japanese)
