@@ -67,14 +67,16 @@ public sealed class AppExitService
         }
         finally
         {
-            if (restart)
-                await TryRestartAsync();
+            if (restart && await TryRestartAsync() is { } reason)
+                await ShowRestartFailedAsync(reason);
             Application.Current?.Quit();
         }
     }
 
-    /// <summary>自分を再起動する。成功すると、このプロセスはここで終わる (戻らない)。失敗した場合は戻る。</summary>
-    private async Task TryRestartAsync()
+    /// <summary>
+    /// 自分を再起動する。成功すると、このプロセスはここで終わる (戻らない)。失敗した場合は、その理由を返す。
+    /// </summary>
+    private async Task<string> TryRestartAsync()
     {
         string reason;
         try
@@ -93,6 +95,26 @@ public sealed class AppExitService
 
         _log.Error(Text.Format(AppStrings.Language_RestartFailed, reason));
         await Task.WhenAny(_log.FlushAsync(), Task.Delay(TimeSpan.FromSeconds(3)));
+        return reason;
+    }
+
+    /// <summary>起動し直せなかったことを、終了する前に知らせる (トレイのアイコンは消えているため、画面で知らせる)。</summary>
+    private static async Task ShowRestartFailedAsync(string reason)
+    {
+        try
+        {
+            if (Application.Current?.Windows.FirstOrDefault()?.Page is { } page)
+            {
+                await page.DisplayAlertAsync(
+                    AppStrings.Language_RestartTitle,
+                    Text.Format(AppStrings.Language_RestartFailed, reason),
+                    "OK");
+            }
+        }
+        catch (Exception)
+        {
+            // 知らせられなくても終了は妨げない (ログには残してある)
+        }
     }
 
     /// <summary>

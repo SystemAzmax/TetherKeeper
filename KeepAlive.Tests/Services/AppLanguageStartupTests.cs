@@ -1,3 +1,4 @@
+using KeepAlive.Core.Models;
 using KeepAlive.Core.Services;
 
 namespace KeepAlive.Tests.Services;
@@ -44,5 +45,25 @@ public sealed class AppLanguageStartupTests : IDisposable
         File.WriteAllText(FilePath, json);
 
         Assert.Null(AppLanguageStartup.ReadSavedLanguage(FilePath));
+    }
+
+    [Theory]
+    [InlineData("""{ "Theme": "Dark" }""", AppThemeMode.Dark)]
+    [InlineData("""{ "Theme": "light" }""", AppThemeMode.Light)]
+    [InlineData("""{ "Theme": "Purple" }""", AppThemeMode.System)]
+    [InlineData("""{ "Theme": "9" }""", AppThemeMode.System)]
+    [InlineData("""{ "Language": "ja" }""", AppThemeMode.System)]
+    [InlineData("broken", AppThemeMode.System)]
+    public void ReadSavedTheme_ReturnsTheme_OrSystem(string json, AppThemeMode expected)
+    {
+        File.WriteAllText(FilePath, json);
+
+        Assert.Equal(expected, AppLanguageStartup.ReadSavedTheme(FilePath));
+    }
+
+    [Fact]
+    public void ReadSavedTheme_ReturnsSystem_WhenFileMissing()
+    {
+        Assert.Equal(AppThemeMode.System, AppLanguageStartup.ReadSavedTheme(FilePath));
     }
 }

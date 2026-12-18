@@ -5,7 +5,7 @@ English | [日本語](UserGuide_ja.md)
 TetherKeeper sends a small amount of traffic at regular intervals so that iPhone Personal Hotspot (tethering), Wi-Fi routers, mobile connections, and similar connections are less likely to drop when idle.
 It cannot guarantee that the connection never drops.
 
-By default, the app's screens follow the Windows display language (English, or Japanese when the display language is Japanese; see the [Japanese guide](UserGuide_ja.md)). You can change it in "Language" on the Settings screen.
+By default, the app's screens follow the Windows display language (English, or Japanese when the display language is Japanese; see the [Japanese guide](UserGuide_ja.md)). You can change it in "Display language" on the Settings screen.
 
 - [1. Getting Started](#1-getting-started)
 - [2. Screens and Features](#2-screens-and-features)
@@ -110,9 +110,10 @@ This screen counts the results recorded while the keep-alive was running, by tim
 
 After making changes, select "Save". "Restore defaults" restores the default values in the input fields (they are not applied until you select "Save").
 
+"Theme" under "Appearance" and "Display language" under "Language" are saved as soon as you choose them (they are not affected by "Save" or "Restore defaults").
+
 | Item | Description |
 | --- | --- |
-| Language | The language of the screens. Choose "Use the Windows display language" (default), "English", or "日本語" (Japanese). When you save, the app asks whether to restart, and the language changes after the restart. The app name in the Start menu and other places follows the Windows display language |
 | Method | Choose "Ping (ICMP)", "HTTP HEAD", or "TCP Connect". The default is "Ping (ICMP)" |
 | Fallback method | Only when the method fails, the app tries once more with this method. A run counts as failed only when both fail. The destination is taken from that method's field. The default is "Don't use" (see ["Failed" keeps appearing](#failed-keeps-appearing)) |
 | Ping destination (host name / IP address) | Where to send pings. The default is `1.1.1.1` |
@@ -144,6 +145,13 @@ Differences between the methods:
 | Ping (ICMP) | Uses the least data (at 30-second intervals, about 14 to 19 KB per hour, or about 0.35 to 0.46 MB per 24 hours). Fails on networks that block ICMP |
 | HTTP HEAD | More likely to work behind a proxy or on networks that block ICMP. Uses more data than Ping |
 | TCP Connect | Connects and immediately disconnects. Connections to the port (such as 443) must be allowed |
+
+Appearance and language (at the bottom of the Settings screen, above "App information"):
+
+| Item | Description |
+| --- | --- |
+| Theme | The colors of the screens. Choose "Use Windows setting" (default), "Light", or "Dark". The change takes effect right away |
+| Display language | The language of the screens. Choose "Use Windows setting" (default), "日本語" (Japanese), or "English". With "Use Windows setting", the screens are in Japanese when the Windows display language is Japanese, and in English otherwise. The language changes after you restart the app. When you choose one, a message appears; select "Restart now" to switch right away. The app name in the Start menu and other places follows the Windows display language |
 
 ### App Information
 

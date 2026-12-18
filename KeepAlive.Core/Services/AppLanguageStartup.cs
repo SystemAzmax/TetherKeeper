@@ -17,15 +17,33 @@ public static class AppLanguageStartup
     /// <param name="settingsFile">設定ファイルのフルパス。</param>
     public static void ApplySavedLanguage(string settingsFile)
     {
+        // Windows 版では 2 回呼ばれる (App と MauiProgram)。上書きする前の Windows の表示言語は、初めの 1 回で覚える
+        SystemUICulture ??= CultureInfo.CurrentUICulture;
         try
         {
-            Apply(ReadSavedLanguage(settingsFile));
+            StartupLanguage = ReadSavedLanguage(settingsFile) ?? string.Empty;
+            Apply(StartupLanguage);
         }
         catch (Exception ex)
         {
             // 言語を反映できなくても、OS の表示言語で起動を続ける
             System.Diagnostics.Debug.WriteLine($"AppLanguageStartup: 表示言語を反映できませんでした: {ex}");
         }
+    }
+
+    /// <summary>起動したときに設定にあった言語のコード (空は Windows の表示言語に合わせる)。</summary>
+    public static string StartupLanguage { get; private set; } = string.Empty;
+
+    /// <summary>アプリの設定で上書きする前の、Windows の表示言語。</summary>
+    public static CultureInfo? SystemUICulture { get; private set; }
+
+    /// <summary>
+    /// 設定で選んだ言語が、起動したときに表示している言語と違うか (起動し直すと表示の言語が変わるか)。
+    /// </summary>
+    public static bool IsRestartRequired(string? selectedLanguage)
+    {
+        var system = SystemUICulture ?? CultureInfo.CurrentUICulture;
+        return AppLanguages.EffectiveCode(selectedLanguage, system) != AppLanguages.EffectiveCode(StartupLanguage, system);
     }
 
     /// <summary>
@@ -42,7 +60,18 @@ public static class AppLanguageStartup
     }
 
     /// <summary>設定ファイルの Language の値。ファイルが無い、壊れている場合は null。</summary>
-    public static string? ReadSavedLanguage(string settingsFile)
+    public static string? ReadSavedLanguage(string settingsFile) =>
+        ReadSavedString(settingsFile, nameof(AppSettings.Language));
+
+    /// <summary>設定ファイルの Theme の値。ファイルが無い、壊れている、知らない値の場合は <see cref="AppThemeMode.System"/>。</summary>
+    public static AppThemeMode ReadSavedTheme(string settingsFile) =>
+        Enum.TryParse<AppThemeMode>(ReadSavedString(settingsFile, nameof(AppSettings.Theme)), ignoreCase: true, out var theme)
+        && Enum.IsDefined(theme)
+            ? theme
+            : AppThemeMode.System;
+
+    /// <summary>設定ファイルの文字列の値。ファイルが無い、壊れている場合は null。</summary>
+    private static string? ReadSavedString(string settingsFile, string propertyName)
     {
         if (!File.Exists(settingsFile))
             return null;
@@ -52,7 +81,7 @@ public static class AppLanguageStartup
             using var stream = new FileStream(settingsFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var document = JsonDocument.Parse(stream);
             return document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty(nameof(AppSettings.Language), out var value)
+                && document.RootElement.TryGetProperty(propertyName, out var value)
                 && value.ValueKind == JsonValueKind.String
                     ? value.GetString()
                     : null;

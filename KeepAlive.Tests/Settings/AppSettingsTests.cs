@@ -139,6 +139,14 @@ public class AppSettingsTests
     }
 
     [Fact]
+    public void Normalize_ResetsUndefinedTheme()
+    {
+        Assert.Equal(AppThemeMode.System, new AppSettings().Theme);
+        Assert.Equal(AppThemeMode.Dark, new AppSettings { Theme = AppThemeMode.Dark }.Normalize().Theme);
+        Assert.Equal(AppThemeMode.System, new AppSettings { Theme = (AppThemeMode)99 }.Normalize().Theme);
+    }
+
+    [Fact]
     public void Normalize_ClampsDataLimit()
     {
         Assert.Equal(0, new AppSettings { DataLimitMegabytes = -5 }.Normalize().DataLimitMegabytes);

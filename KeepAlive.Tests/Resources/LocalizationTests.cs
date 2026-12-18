@@ -102,6 +102,18 @@ public partial class LocalizationTests
         Assert.Null(AppLanguages.Resolve(null));
     }
 
+    [Theory]
+    [InlineData("", "ja-JP", "ja")]
+    [InlineData("", "en-US", "en")]
+    [InlineData("", "fr-FR", "en")]
+    [InlineData("fr", "ja-JP", "ja")]
+    [InlineData("JA", "en-US", "ja")]
+    [InlineData("en", "ja-JP", "en")]
+    public void AppLanguages_EffectiveCode_FollowsSettingThenWindows(string code, string system, string expected)
+    {
+        Assert.Equal(expected, AppLanguages.EffectiveCode(code, CultureInfo.GetCultureInfo(system)));
+    }
+
     [Fact]
     public void Settings_Normalize_ClearsUnsupportedLanguage()
     {

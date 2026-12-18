@@ -17,6 +17,12 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
         </Style>
+        <!-- 外観、言語、アプリの情報の見出し -->
+        <Style x:Key="SectionLabel" TargetType="Label">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,16,0,0" />
+        </Style>
         <!-- 「アプリの情報」のボタン。「保存」と区別するため、「既定値に戻す」と同じ控えめな色にする -->
         <Style x:Key="InfoButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" />
@@ -26,14 +32,6 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="4" MaximumWidthRequest="640">
-
-            <!-- 表示言語。見出しには英語の「Language」を添え、選択肢は各言語自身の名前にする
-                 (読めない言語を選んでしまっても、元に戻せるようにするため) -->
-            <Label Text="{x:Static res:AppStrings.Settings_Language}" Style="{StaticResource FieldLabel}" />
-            <Picker ItemsSource="{Binding LanguageOptions}"
-                    ItemDisplayBinding="{Binding DisplayName, x:DataType=vm:LanguageOption}"
-                    SelectedItem="{Binding SelectedLanguage}" />
-            <Label Text="{x:Static res:AppStrings.Settings_LanguageHint}" Style="{StaticResource Hint}" />
 
             <Label Text="{x:Static res:AppStrings.Settings_Method}" Style="{StaticResource FieldLabel}" />
             <Picker ItemsSource="{Binding Methods}"
@@ -195,6 +193,39 @@
             <Label Text="{x:Static res:AppStrings.Settings_Disclaimer}"
                    Style="{StaticResource Hint}"
                    Margin="0,12,0,0" />
+
+            <!-- 外観。選ぶとすぐに切り替わり、保存される (「保存」ボタンの対象外) -->
+            <Label Text="{x:Static res:AppStrings.Settings_Appearance}" Style="{StaticResource SectionLabel}" />
+            <Label Text="{x:Static res:AppStrings.Settings_Theme}" Style="{StaticResource FieldLabel}" />
+            <Picker ItemsSource="{Binding ThemeOptions}"
+                    ItemDisplayBinding="{Binding DisplayName, x:DataType=vm:ThemeOption}"
+                    SelectedItem="{Binding SelectedTheme}" />
+
+            <!-- 言語。選択肢の「日本語」と「English」は、どちらの言語の画面でも訳さない
+                 (読めない言語を選んでしまっても、元に戻せるようにするため)。選ぶとすぐに保存し、起動し直すと切り替わる -->
+            <Label Text="{x:Static res:AppStrings.Settings_Language}" Style="{StaticResource SectionLabel}" />
+            <Label Text="{x:Static res:AppStrings.Settings_DisplayLanguage}" Style="{StaticResource FieldLabel}" />
+            <Picker ItemsSource="{Binding LanguageOptions}"
+                    ItemDisplayBinding="{Binding DisplayName, x:DataType=vm:LanguageOption}"
+                    SelectedItem="{Binding SelectedLanguage}" />
+            <Label Text="{x:Static res:AppStrings.Settings_LanguageHint}" Style="{StaticResource Hint}" />
+            <!-- 起動したときと違う言語を選んだときの知らせ (WinUI の InfoBar に当たる)。元の言語に戻すと消える -->
+            <Border IsVisible="{Binding IsLanguageRestartRequired}"
+                    Padding="12,8"
+                    Margin="0,4,0,0"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray500}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray600}}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="{x:Static res:AppStrings.Language_RestartRequired}"
+                           VerticalOptions="Center"
+                           LineBreakMode="WordWrap" />
+                    <Button Grid.Column="1"
+                            Text="{x:Static res:AppStrings.Language_RestartNow}"
+                            Clicked="OnRestartNowClick"
+                            VerticalOptions="Center" />
+                </Grid>
+            </Border>
 
             <!-- アプリの情報 -->
             <Label Text="{x:Static res:AppStrings.Settings_AppInfo}" Style="{StaticResource FieldLabel}" Margin="0,16,0,0" />

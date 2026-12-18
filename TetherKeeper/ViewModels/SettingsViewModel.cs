@@ -8,8 +8,11 @@ namespace TetherKeeper.ViewModels;
 
 public sealed record MethodOption(KeepAliveMethod Method, string DisplayName, string Description);
 
-/// <summary>表示言語の選択肢。<see cref="Code"/> が空なら「Windows の表示言語に合わせる」。</summary>
+/// <summary>表示言語の選択肢。<see cref="Code"/> が空なら「Windows の設定に合わせる」。</summary>
 public sealed record LanguageOption(string Code, string DisplayName);
+
+/// <summary>テーマの選択肢。</summary>
+public sealed record ThemeOption(AppThemeMode Theme, string DisplayName);
 
 /// <summary>予備の通信方式の選択肢。<see cref="Method"/> が null なら「使わない」。</summary>
 public sealed record FallbackOption(KeepAliveMethod? Method, string DisplayName);
@@ -46,6 +49,7 @@ public partial class SettingsViewModel : ObservableObject
         _sleepInhibitor = sleepInhibitor;
         _networkMonitor = networkMonitor;
         SelectedLanguage = LanguageOptions[0];
+        SelectedTheme = ThemeOptions[0];
         SelectedFallback = FallbackOptions[0];
         SelectedMethod = Methods[0];
         Load(_settings.Current);
@@ -60,21 +64,75 @@ public partial class SettingsViewModel : ObservableObject
         new(KeepAliveMethod.TcpConnect, "TCP Connect", AppStrings.Method_TcpDescription),
     ];
 
+    /// <summary>テーマの選択肢 (Windows の設定に合わせる / ライト / ダーク)。</summary>
+    public IReadOnlyList<ThemeOption> ThemeOptions { get; } =
+    [
+        new(AppThemeMode.System, AppStrings.Theme_System),
+        new(AppThemeMode.Light, AppStrings.Theme_Light),
+        new(AppThemeMode.Dark, AppStrings.Theme_Dark),
+    ];
+
+    /// <summary>選んでいるテーマ。選ぶとすぐに反映して保存する (「保存」ボタンを待たない)。</summary>
+    [ObservableProperty]
+    public partial ThemeOption SelectedTheme { get; set; }
+
     /// <summary>
-    /// 表示言語の選択肢。先頭は「Windows の表示言語に合わせる」、続いて用意している言語を、その言語自身の名前で並べる
-    /// (今の表示言語が読めなくても、元の言語を選び直せるようにするため)。
+    /// 表示言語の選択肢。先頭は「Windows の設定に合わせる」、続いて日本語と English を、その言語自身の名前で並べる
+    /// (今の表示言語が読めなくても、元の言語を選び直せるようにするため。どちらの言語の画面でも訳さない)。
     /// </summary>
     public IReadOnlyList<LanguageOption> LanguageOptions { get; } =
     [
         new(string.Empty, AppStrings.Language_System),
-        .. AppLanguages.Supported.Select(l => new LanguageOption(l.Code, l.NativeName)),
+        .. AppLanguages.Supported
+            .OrderBy(l => l.Code == AppLanguages.DefaultCode)
+            .Select(l => new LanguageOption(l.Code, l.NativeName)),
     ];
 
+    /// <summary>選んでいる表示言語。選ぶとすぐに保存する。画面の文言は、アプリを起動し直すと切り替わる。</summary>
     [ObservableProperty]
     public partial LanguageOption SelectedLanguage { get; set; }
 
-    /// <summary>表示言語を変えて保存した。アプリを再起動すると切り替わる。</summary>
-    public event EventHandler? LanguageChanged;
+    /// <summary>選んだ表示言語が、今の表示と違う (起動し直すと切り替わる) か。知らせと「今すぐ再起動」を出す。</summary>
+    [ObservableProperty]
+    public partial bool IsLanguageRestartRequired { get; set; }
+
+    /// <summary>テーマを選んだ。画面に反映する。</summary>
+    public event EventHandler<AppThemeMode>? ThemeChanged;
+
+    /// <summary>設定から選択肢を読み込んでいる間は true (選択の変化を、利用者の操作として保存しないため)。</summary>
+    private bool _isLoading;
+
+    partial void OnSelectedThemeChanged(ThemeOption value)
+    {
+        if (_isLoading || value is null)
+            return;
+        ThemeChanged?.Invoke(this, value.Theme);
+        _ = SaveAppearanceAsync(current => current with { Theme = value.Theme });
+    }
+
+    partial void OnSelectedLanguageChanged(LanguageOption value)
+    {
+        if (value is null)
+            return;
+        IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(value.Code);
+        if (!_isLoading)
+            _ = SaveAppearanceAsync(current => current with { Language = value.Code });
+    }
+
+    /// <summary>外観と表示の言語を、ほかの設定項目とは別に、すぐ保存する。</summary>
+    private async Task SaveAppearanceAsync(Func<AppSettings, AppSettings> update)
+    {
+        try
+        {
+            var errors = await _settings.UpdateAsync(update);
+            if (errors.Count > 0)
+                _log.Error(Text.Format(AppStrings.Settings_AppearanceSaveFailed, string.Join(" ", errors)));
+        }
+        catch (Exception ex)
+        {
+            _log.Error(Text.Format(AppStrings.Settings_AppearanceSaveFailed, ex.Message));
+        }
+    }
 
     public bool IsAutoStartSupported => _autoStart.IsSupported;
 
@@ -278,8 +336,6 @@ public partial class SettingsViewModel : ObservableObject
         // (自動停止日時などモニター画面側で変わる項目を、画面を開いた時点の古い値で戻さないため)
         var method = SelectedMethod.Method;
         var fallbackMethod = SelectedFallback.Method;
-        var language = SelectedLanguage.Code;
-        var previousLanguage = _settings.Current.Language;
         var pingHost = PingHost.Trim();
         var httpUrl = HttpUrl.Trim();
         var tcpHost = TcpHost.Trim();
@@ -299,7 +355,6 @@ public partial class SettingsViewModel : ObservableObject
         var launchAtLogin = LaunchAtLogin;
         var errors = await _settings.UpdateAsync(current => current with
         {
-            Language = language,
             Method = method,
             FallbackMethod = fallbackMethod,
             IntervalSeconds = interval,
@@ -334,23 +389,30 @@ public partial class SettingsViewModel : ObservableObject
         StatusMessage = Text.Format(AppStrings.Settings_SavedAt, DateTime.Now);
         Load(_settings.Current);
         await RefreshLaunchAtLoginAsync();
-
-        // 言語は再起動で切り替わるため、画面側で再起動するかを尋ねる
-        if (_settings.Current.Language != previousLanguage)
-            LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
     private void RestoreDefaults()
     {
-        var defaults = new AppSettings();
+        // 外観と表示の言語は選んだときに保存済みのため、既定値に戻さない
+        var defaults = new AppSettings() with { Theme = _settings.Current.Theme, Language = _settings.Current.Language };
         Load(defaults);
         StatusMessage = AppStrings.Settings_DefaultsEntered;
     }
 
     private void Load(AppSettings settings)
     {
-        SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == settings.Language) ?? LanguageOptions[0];
+        _isLoading = true;
+        try
+        {
+            SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == settings.Theme) ?? ThemeOptions[0];
+            SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == settings.Language) ?? LanguageOptions[0];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
         SelectedMethod = Methods.FirstOrDefault(m => m.Method == settings.Method) ?? Methods[0];
         SelectedFallback = FallbackOptions.FirstOrDefault(f => f.Method == settings.FallbackMethod) ?? FallbackOptions[0];
         IntervalSeconds = settings.IntervalSeconds.ToString();

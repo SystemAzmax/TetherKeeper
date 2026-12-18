@@ -24,6 +24,9 @@ public sealed record AppSettings
     /// </summary>
     public string Language { get; init; } = string.Empty;
 
+    /// <summary>画面のテーマ。変えるとすぐに反映する。</summary>
+    public AppThemeMode Theme { get; init; } = AppThemeMode.System;
+
     /// <summary>使用する通信方式。</summary>
     public KeepAliveMethod Method { get; init; } = KeepAliveMethod.Ping;
 
@@ -206,6 +209,7 @@ public sealed record AppSettings
         {
             // 用意していない言語 (手編集や、言語を減らした場合) は、Windows の表示言語に合わせる
             Language = AppLanguages.IsSupported(Language?.Trim()) ? Language!.Trim().ToLowerInvariant() : string.Empty,
+            Theme = Enum.IsDefined(Theme) ? Theme : AppThemeMode.System,
             Method = method,
             // 不正な値や、通信方式と同じ方式は、予備なしにする
             FallbackMethod = FallbackMethod is { } fallback && Enum.IsDefined(fallback) && fallback != method ? fallback : null,

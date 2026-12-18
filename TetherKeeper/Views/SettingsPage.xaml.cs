@@ -16,26 +16,24 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel = viewModel;
         _log = log;
         _exitService = exitService;
-        _viewModel.LanguageChanged += OnLanguageChanged;
+        _viewModel.ThemeChanged += (_, theme) => AppThemeApplier.Apply(theme);
     }
 
     /// <summary>
-    /// 表示言語を変えて保存したときに、今すぐ再起動するかを尋ねる。
-    /// 画面の文言はページを作るときに読み込むため、切り替えには再起動が必要になる。
+    /// 「今すぐ再起動」ボタン。表示言語は、画面を作り直すと文言が混ざるため、アプリを起動し直して切り替える。
+    /// 保存していない設定の変更が失われ、動作中のキープアライブも止まるため、確かめてから起動し直す。
     /// </summary>
-    private async void OnLanguageChanged(object? sender, EventArgs e)
+    private async void OnRestartNowClick(object? sender, EventArgs e)
     {
         try
         {
             var restart = await DisplayAlertAsync(
                 AppStrings.Language_RestartTitle,
                 AppStrings.Language_RestartMessage,
-                AppStrings.Language_RestartNow,
-                AppStrings.Language_RestartLater);
+                AppStrings.Language_RestartConfirm,
+                AppStrings.Language_RestartCancel);
             if (restart)
                 await _exitService.RestartAsync();
-            else
-                _viewModel.StatusMessage = AppStrings.Language_AppliesNextStart;
         }
         catch (Exception ex)
         {

@@ -36,6 +36,20 @@ public static class AppLanguages
     public static CultureInfo? Resolve(string? code) =>
         IsSupported(code) ? CultureInfo.GetCultureInfo(code!) : null;
 
+    /// <summary>
+    /// 設定の言語のコードで、実際に表示される言語のコードを返す。
+    /// 空 (Windows の表示言語に合わせる) や用意していない言語なら、<paramref name="systemUICulture"/> の言語が用意してあればそれ、
+    /// 無ければ既定の言語。
+    /// </summary>
+    public static string EffectiveCode(string? code, CultureInfo systemUICulture)
+    {
+        if (IsSupported(code))
+            return code!.ToLowerInvariant();
+
+        var system = systemUICulture.TwoLetterISOLanguageName;
+        return IsSupported(system) ? system.ToLowerInvariant() : DefaultCode;
+    }
+
     /// <summary>リソースを用意している言語 (既定の言語は <see cref="CultureInfo.InvariantCulture"/>)。</summary>
     public static IEnumerable<CultureInfo> ResourceCultures =>
         Supported.Select(l => l.Code == DefaultCode ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(l.Code));
