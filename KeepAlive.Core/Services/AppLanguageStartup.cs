@@ -40,11 +40,15 @@ public static class AppLanguageStartup
     /// <summary>
     /// 設定で選んだ言語が、起動したときに表示している言語と違うか (起動し直すと表示の言語が変わるか)。
     /// </summary>
-    public static bool IsRestartRequired(string? selectedLanguage)
-    {
-        var system = SystemUICulture ?? CultureInfo.CurrentUICulture;
-        return AppLanguages.EffectiveCode(selectedLanguage, system) != AppLanguages.EffectiveCode(StartupLanguage, system);
-    }
+    public static bool IsRestartRequired(string? selectedLanguage) =>
+        IsRestartRequired(selectedLanguage, StartupLanguage, SystemUICulture ?? CultureInfo.CurrentUICulture);
+
+    /// <summary>
+    /// 選んだ言語と起動したときの言語で、実際に表示される言語が違うか。
+    /// 「Windows の設定に合わせる」と、Windows と同じ言語を選んだ場合は、同じとみなす。
+    /// </summary>
+    public static bool IsRestartRequired(string? selectedLanguage, string? startupLanguage, CultureInfo systemUICulture) =>
+        AppLanguages.EffectiveCode(selectedLanguage, systemUICulture) != AppLanguages.EffectiveCode(startupLanguage, systemUICulture);
 
     /// <summary>
     /// 指定した言語を、このあと作るすべてのスレッドの表示言語にする。用意していない言語なら何もしない。

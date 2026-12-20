@@ -48,11 +48,14 @@ public partial class SettingsViewModel : ObservableObject
         _log = log;
         _sleepInhibitor = sleepInhibitor;
         _networkMonitor = networkMonitor;
+        // 初めの値を入れるだけで、利用者が選んだものとして保存しない (保存すると、保存してある値を上書きする)。
+        // _isLoading は、すぐあとの Load が false に戻す
+        _isLoading = true;
         SelectedLanguage = LanguageOptions[0];
         SelectedTheme = ThemeOptions[0];
         SelectedFallback = FallbackOptions[0];
         SelectedMethod = Methods[0];
-        Load(_settings.Current);
+        Load(_settings.Current, includeAppearance: true);
         _ = RefreshLaunchAtLoginAsync();
         _ = RefreshNetworksAsync();
     }
@@ -102,12 +105,18 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>設定から選択肢を読み込んでいる間は true (選択の変化を、利用者の操作として保存しないため)。</summary>
     private bool _isLoading;
 
+    /// <summary>
+    /// 外観と表示の言語の保存を、選んだ順に 1 つずつ行うための、最後の保存の処理。
+    /// 前の保存が終わってから次を始めるので、素早く選び直しても、最後に選んだ値がファイルに残る。
+    /// </summary>
+    private Task<bool> _appearanceSave = Task.FromResult(true);
+
     partial void OnSelectedThemeChanged(ThemeOption value)
     {
         if (_isLoading || value is null)
             return;
         ThemeChanged?.Invoke(this, value.Theme);
-        _ = SaveAppearanceAsync(current => current with { Theme = value.Theme });
+        QueueAppearanceSave(current => current with { Theme = value.Theme });
     }
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
@@ -116,22 +125,53 @@ public partial class SettingsViewModel : ObservableObject
             return;
         IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(value.Code);
         if (!_isLoading)
-            _ = SaveAppearanceAsync(current => current with { Language = value.Code });
+            QueueAppearanceSave(current => current with { Language = value.Code });
     }
 
-    /// <summary>外観と表示の言語を、ほかの設定項目とは別に、すぐ保存する。</summary>
-    private async Task SaveAppearanceAsync(Func<AppSettings, AppSettings> update)
+    /// <summary>外観と表示の言語を、ほかの設定項目とは別に、すぐ保存する (前の保存のあとに続ける)。</summary>
+    private void QueueAppearanceSave(Func<AppSettings, AppSettings> update)
     {
+        var previous = _appearanceSave;
+        _appearanceSave = SaveAfterAsync(previous, update);
+    }
+
+    private async Task<bool> SaveAfterAsync(Task<bool> previous, Func<AppSettings, AppSettings> update)
+    {
+        await previous;
         try
         {
             var errors = await _settings.UpdateAsync(update);
-            if (errors.Count > 0)
-                _log.Error(Text.Format(AppStrings.Settings_AppearanceSaveFailed, string.Join(" ", errors)));
+            if (errors.Count == 0)
+                return true;
+            ReportAppearanceSaveFailed(string.Join(" ", errors));
         }
         catch (Exception ex)
         {
-            _log.Error(Text.Format(AppStrings.Settings_AppearanceSaveFailed, ex.Message));
+            ReportAppearanceSaveFailed(ex.Message);
         }
+
+        return false;
+    }
+
+    /// <summary>保存に失敗したことを、ログと画面に出す。</summary>
+    private void ReportAppearanceSaveFailed(string reason)
+    {
+        var message = Text.Format(AppStrings.Settings_AppearanceSaveFailed, reason);
+        _log.Error(message);
+        MainThread.BeginInvokeOnMainThread(() => ErrorText = message);
+    }
+
+    /// <summary>
+    /// 外観と表示の言語の保存が終わるのを待つ (再起動の前に呼ぶ)。
+    /// 保存できなかったときは false を返し、知らせを、保存されている言語に合わせて出し直す。
+    /// </summary>
+    public async Task<bool> WaitForAppearanceSaveAsync()
+    {
+        if (await _appearanceSave)
+            return true;
+
+        IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(_settings.Current.Language);
+        return false;
     }
 
     public bool IsAutoStartSupported => _autoStart.IsSupported;
@@ -394,23 +434,30 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void RestoreDefaults()
     {
-        // 外観と表示の言語は選んだときに保存済みのため、既定値に戻さない
-        var defaults = new AppSettings() with { Theme = _settings.Current.Theme, Language = _settings.Current.Language };
-        Load(defaults);
+        // 外観と表示の言語は選んだときに保存しているため、既定値に戻さない (Load で読まない)
+        Load(new AppSettings());
         StatusMessage = AppStrings.Settings_DefaultsEntered;
     }
 
-    private void Load(AppSettings settings)
+    /// <summary>
+    /// 設定を入力欄に読み込む。外観と表示の言語は、<paramref name="includeAppearance"/> が true のとき (画面を作るとき) だけ読む。
+    /// 選んだときに保存しているので、そのあとは画面の選択を正とする
+    /// (保存の途中で読み直すと、古い値に戻って、選択肢と実際のテーマがずれるため)。
+    /// </summary>
+    private void Load(AppSettings settings, bool includeAppearance = false)
     {
-        _isLoading = true;
-        try
+        if (includeAppearance)
         {
-            SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == settings.Theme) ?? ThemeOptions[0];
-            SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == settings.Language) ?? LanguageOptions[0];
-        }
-        finally
-        {
-            _isLoading = false;
+            _isLoading = true;
+            try
+            {
+                SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == settings.Theme) ?? ThemeOptions[0];
+                SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == settings.Language) ?? LanguageOptions[0];
+            }
+            finally
+            {
+                _isLoading = false;
+            }
         }
 
         SelectedMethod = Methods.FirstOrDefault(m => m.Method == settings.Method) ?? Methods[0];

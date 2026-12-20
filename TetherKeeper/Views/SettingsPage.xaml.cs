@@ -32,7 +32,8 @@ public partial class SettingsPage : ContentPage
                 AppStrings.Language_RestartMessage,
                 AppStrings.Language_RestartConfirm,
                 AppStrings.Language_RestartCancel);
-            if (restart)
+            // 選んだ言語の保存が終わってから起動し直す (保存できなかったら、理由は画面に出ている)
+            if (restart && await _viewModel.WaitForAppearanceSaveAsync())
                 await _exitService.RestartAsync();
         }
         catch (Exception ex)
@@ -117,7 +118,7 @@ public partial class SettingsPage : ContentPage
     {
         try
         {
-            await DisplayAlertAsync(title, message, "OK");
+            await DisplayAlertAsync(title, message, AppStrings.Common_OK);
         }
         catch (Exception)
         {

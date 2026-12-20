@@ -571,4 +571,7 @@ A running keep-alive stops for now. If it is set to start automatically, it star
   <data name="Settings_AppearanceSaveFailed" xml:space="preserve">
     <value>Couldn't save the appearance and language settings: {0}</value>
   </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>

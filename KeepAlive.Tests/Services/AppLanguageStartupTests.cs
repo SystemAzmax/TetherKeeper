@@ -1,3 +1,4 @@
+using System.Globalization;
 using KeepAlive.Core.Models;
 using KeepAlive.Core.Services;
 
@@ -65,5 +66,19 @@ public sealed class AppLanguageStartupTests : IDisposable
     public void ReadSavedTheme_ReturnsSystem_WhenFileMissing()
     {
         Assert.Equal(AppThemeMode.System, AppLanguageStartup.ReadSavedTheme(FilePath));
+    }
+
+    [Theory]
+    [InlineData("", "", "ja-JP", false)]
+    [InlineData("ja", "", "ja-JP", false)]   // Windows が日本語なら、「日本語」は今の表示と同じ
+    [InlineData("en", "", "ja-JP", true)]
+    [InlineData("", "en", "ja-JP", true)]    // 起動時は English、Windows に合わせると日本語になる
+    [InlineData("en", "en", "ja-JP", false)] // 選び直して元に戻した
+    [InlineData("", "", "fr-FR", false)]
+    [InlineData("en", "", "fr-FR", false)]   // 用意していない言語の Windows では、既定の English と同じ
+    [InlineData("ja", "", "fr-FR", true)]
+    public void IsRestartRequired_ComparesEffectiveLanguages(string selected, string startup, string system, bool expected)
+    {
+        Assert.Equal(expected, AppLanguageStartup.IsRestartRequired(selected, startup, CultureInfo.GetCultureInfo(system)));
     }
 }

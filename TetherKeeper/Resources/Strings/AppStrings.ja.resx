@@ -571,4 +571,7 @@ URL: {0}
   <data name="Settings_AppearanceSaveFailed" xml:space="preserve">
     <value>外観と言語の設定を保存できませんでした: {0}</value>
   </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>

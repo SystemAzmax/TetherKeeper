@@ -98,6 +98,9 @@ public sealed class AppExitService
         return reason;
     }
 
+    /// <summary>起動し直せなかったことを知らせるダイアログを、閉じられなくても待つ時間の上限。過ぎたら終了する。</summary>
+    private static readonly TimeSpan RestartFailedDialogTimeout = TimeSpan.FromMinutes(1);
+
     /// <summary>起動し直せなかったことを、終了する前に知らせる (トレイのアイコンは消えているため、画面で知らせる)。</summary>
     private static async Task ShowRestartFailedAsync(string reason)
     {
@@ -105,10 +108,13 @@ public sealed class AppExitService
         {
             if (Application.Current?.Windows.FirstOrDefault()?.Page is { } page)
             {
-                await page.DisplayAlertAsync(
-                    AppStrings.Language_RestartTitle,
-                    Text.Format(AppStrings.Language_RestartFailed, reason),
-                    "OK");
+                // 閉じられないまま待ち続けると、トレイのアイコンが消えた見えないプロセスが残るため、待つ時間に上限を付ける
+                await Task.WhenAny(
+                    page.DisplayAlertAsync(
+                        AppStrings.Language_RestartTitle,
+                        Text.Format(AppStrings.Language_RestartFailed, reason),
+                        AppStrings.Common_OK),
+                    Task.Delay(RestartFailedDialogTimeout));
             }
         }
         catch (Exception)
