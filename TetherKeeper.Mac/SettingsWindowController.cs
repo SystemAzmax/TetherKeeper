@@ -92,7 +92,7 @@ public sealed class SettingsWindowController : NSObject
         var empty = NSGridCell.EmptyContentView;
         NSView[][] rows =
         [
-            [Label(AppStrings.Settings_Language), _language],
+            [Label(MacStrings.Settings_Language), _language],
             [Label(AppStrings.Settings_Method), _method],
             [Label(AppStrings.Settings_Fallback), _fallback],
             [Label(AppStrings.Settings_PingHost), _pingHost],

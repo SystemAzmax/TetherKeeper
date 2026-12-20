@@ -24,6 +24,9 @@
   <data name="Settings_LaunchAtLogin" xml:space="preserve">
     <value>Mac にログインしたときにアプリを起動する</value>
   </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>言語（Language）</value>
+  </data>
   <data name="Language_System" xml:space="preserve">
     <value>macOS の言語に合わせる</value>
   </data>

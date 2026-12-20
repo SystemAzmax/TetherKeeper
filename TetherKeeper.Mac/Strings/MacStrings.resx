@@ -28,6 +28,10 @@
     <value>Open the app when you log in to your Mac</value>
     <comment>Windows 版の Settings_LaunchAtLogin の Mac 版</comment>
   </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>Windows 版の Settings_Language の Mac 版。日本語では、読めない言語を選んでも戻せるよう、英語の Language を添える</comment>
+  </data>
   <data name="Language_System" xml:space="preserve">
     <value>Use the macOS language</value>
     <comment>Windows 版の Language_System の Mac 版</comment>
