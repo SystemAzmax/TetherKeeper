@@ -108,15 +108,39 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>
     /// 外観と表示の言語の保存を、選んだ順に 1 つずつ行うための、最後の保存の処理。
     /// 前の保存が終わってから次を始めるので、素早く選び直しても、最後に選んだ値がファイルに残る。
+    /// この処理は例外で終わらない (終わると、あとの保存がすべて止まるため)。
     /// </summary>
-    private Task<bool> _appearanceSave = Task.FromResult(true);
+    private Task _appearanceSave = Task.CompletedTask;
+
+    /// <summary>
+    /// テーマと言語を選んだ回数。保存に失敗したとき、そのあとに選び直していなければ、選択肢を保存されている値に戻すのに使う
+    /// (選び直していれば、その保存のほうが新しいので戻さない)。
+    /// </summary>
+    private int _themeRequest;
+    private int _languageRequest;
+
+    /// <summary>
+    /// 外観と表示の言語を保存できなかったときの理由。「保存」の入力のエラー (<see cref="ErrorText"/>) とは分けて、外観の欄に出す。
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAppearanceError))]
+    public partial string AppearanceErrorText { get; set; } = string.Empty;
+
+    public bool HasAppearanceError => AppearanceErrorText.Length > 0;
 
     partial void OnSelectedThemeChanged(ThemeOption value)
     {
         if (_isLoading || value is null)
             return;
         ThemeChanged?.Invoke(this, value.Theme);
-        QueueAppearanceSave(current => current with { Theme = value.Theme });
+        var request = ++_themeRequest;
+        QueueAppearanceSave(
+            current => current with { Theme = value.Theme },
+            () =>
+            {
+                if (request == _themeRequest)
+                    RevertTheme();
+            });
     }
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
@@ -124,54 +148,116 @@ public partial class SettingsViewModel : ObservableObject
         if (value is null)
             return;
         IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(value.Code);
-        if (!_isLoading)
-            QueueAppearanceSave(current => current with { Language = value.Code });
+        if (_isLoading)
+            return;
+        var request = ++_languageRequest;
+        QueueAppearanceSave(
+            current => current with { Language = value.Code },
+            () =>
+            {
+                if (request == _languageRequest)
+                    RevertLanguage();
+            });
     }
 
     /// <summary>外観と表示の言語を、ほかの設定項目とは別に、すぐ保存する (前の保存のあとに続ける)。</summary>
-    private void QueueAppearanceSave(Func<AppSettings, AppSettings> update)
+    /// <param name="onFailed">保存できなかったときに、UI スレッドで呼ぶ処理 (選択肢を元に戻す)。</param>
+    private void QueueAppearanceSave(Func<AppSettings, AppSettings> update, Action onFailed)
     {
         var previous = _appearanceSave;
-        _appearanceSave = SaveAfterAsync(previous, update);
+        _appearanceSave = SaveAfterAsync(previous, update, onFailed);
     }
 
-    private async Task<bool> SaveAfterAsync(Task<bool> previous, Func<AppSettings, AppSettings> update)
+    private async Task SaveAfterAsync(Task previous, Func<AppSettings, AppSettings> update, Action onFailed)
     {
-        await previous;
+        try
+        {
+            await previous;
+        }
+        catch (Exception)
+        {
+            // 前の保存は例外で終わらないが、念のため、ここで止めない
+        }
+
+        string reason;
         try
         {
             var errors = await _settings.UpdateAsync(update);
             if (errors.Count == 0)
-                return true;
-            ReportAppearanceSaveFailed(string.Join(" ", errors));
+            {
+                MainThread.BeginInvokeOnMainThread(() => AppearanceErrorText = string.Empty);
+                return;
+            }
+            reason = string.Join(" ", errors);
         }
         catch (Exception ex)
         {
-            ReportAppearanceSaveFailed(ex.Message);
+            reason = ex.Message;
         }
 
-        return false;
+        // 知らせる処理の失敗で、この処理を例外で終わらせない
+        var message = reason;
+        try
+        {
+            message = Text.Format(AppStrings.Settings_AppearanceSaveFailed, reason);
+            _log.Error(message);
+        }
+        catch (Exception)
+        {
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            AppearanceErrorText = message;
+            onFailed();
+        });
     }
 
-    /// <summary>保存に失敗したことを、ログと画面に出す。</summary>
-    private void ReportAppearanceSaveFailed(string reason)
+    /// <summary>テーマの選択肢と画面を、保存されているテーマに戻す (保存できなかったとき)。</summary>
+    private void RevertTheme()
     {
-        var message = Text.Format(AppStrings.Settings_AppearanceSaveFailed, reason);
-        _log.Error(message);
-        MainThread.BeginInvokeOnMainThread(() => ErrorText = message);
+        var saved = _settings.Current.Theme;
+        _isLoading = true;
+        try
+        {
+            SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == saved) ?? ThemeOptions[0];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+        ThemeChanged?.Invoke(this, SelectedTheme.Theme);
+    }
+
+    /// <summary>言語の選択肢と知らせを、保存されている言語に戻す (保存できなかったとき)。</summary>
+    private void RevertLanguage()
+    {
+        var saved = _settings.Current.Language;
+        _isLoading = true;
+        try
+        {
+            // OnSelectedLanguageChanged で、知らせ (IsLanguageRestartRequired) も出し直す
+            SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == saved) ?? LanguageOptions[0];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     /// <summary>
-    /// 外観と表示の言語の保存が終わるのを待つ (再起動の前に呼ぶ)。
-    /// 保存できなかったときは false を返し、知らせを、保存されている言語に合わせて出し直す。
+    /// 外観と表示の言語の保存が終わるのを待ち、選んでいる言語が保存されているかを返す (再起動の前に呼ぶ)。
+    /// 途中の言語の保存に失敗していれば、あとでテーマの保存が成功していても false になる。
+    /// 起動し直しても表示の言語が変わらない (起動したときと同じ言語が保存されている) ときも false。
     /// </summary>
     public async Task<bool> WaitForAppearanceSaveAsync()
     {
-        if (await _appearanceSave)
-            return true;
+        await _appearanceSave;
 
-        IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(_settings.Current.Language);
-        return false;
+        // 保存できずに選択肢を戻したあとは、選択と保存が同じでも、起動し直しても言語は変わらないので、起動し直さない
+        var saved = _settings.Current.Language;
+        return string.Equals(saved, SelectedLanguage.Code, StringComparison.OrdinalIgnoreCase)
+            && AppLanguageStartup.IsRestartRequired(saved);
     }
 
     public bool IsAutoStartSupported => _autoStart.IsSupported;

@@ -77,6 +77,12 @@ public sealed class AppLanguageStartupTests : IDisposable
     [InlineData("", "", "fr-FR", false)]
     [InlineData("en", "", "fr-FR", false)]   // 用意していない言語の Windows では、既定の English と同じ
     [InlineData("ja", "", "fr-FR", true)]
+    [InlineData("", "", "en-US", false)]
+    [InlineData("ja", "", "en-US", true)]    // Windows が英語なら、「日本語」で切り替わる
+    [InlineData("", "ja", "en-US", true)]    // 起動時は日本語、Windows に合わせると英語になる
+    [InlineData("JA", "ja", "en-US", false)] // 大文字でも同じ言語
+    [InlineData("en", "EN", "ja-JP", false)]
+    [InlineData("ja-JP", "", "en-US", false)] // 用意していないコード (地域付き) は、Windows に合わせるのと同じ
     public void IsRestartRequired_ComparesEffectiveLanguages(string selected, string startup, string system, bool expected)
     {
         Assert.Equal(expected, AppLanguageStartup.IsRestartRequired(selected, startup, CultureInfo.GetCultureInfo(system)));

@@ -226,6 +226,11 @@
                             VerticalOptions="Center" />
                 </Grid>
             </Border>
+            <!-- 外観と表示の言語を保存できなかったときの理由 (「保存」の入力のエラーとは分ける) -->
+            <Label Text="{Binding AppearanceErrorText}"
+                   IsVisible="{Binding HasAppearanceError}"
+                   TextColor="#E53935"
+                   Margin="0,4,0,0" />
 
             <!-- アプリの情報 -->
             <Label Text="{x:Static res:AppStrings.Settings_AppInfo}" Style="{StaticResource FieldLabel}" Margin="0,16,0,0" />
