@@ -48,14 +48,19 @@ public partial class SettingsViewModel : ObservableObject
         _log = log;
         _sleepInhibitor = sleepInhibitor;
         _networkMonitor = networkMonitor;
-        // 初めの値を入れるだけで、利用者が選んだものとして保存しない (保存すると、保存してある値を上書きする)。
-        // _isLoading は、すぐあとの Load が false に戻す
-        _isLoading = true;
-        SelectedLanguage = LanguageOptions[0];
-        SelectedTheme = ThemeOptions[0];
+        // 外観と表示の言語の状態と保存は、AppearanceSettingsModel が持つ (テストできるように Core に分けている)。
+        // 初めの値は保存してある値で、選択肢に入れるだけで保存はしない
+        _appearance = new AppearanceSettingsModel(
+            settings,
+            log,
+            action => MainThread.BeginInvokeOnMainThread(action),
+            reason => Text.Format(AppStrings.Settings_AppearanceSaveFailed, reason));
+        _appearance.Changed += (_, _) => SyncAppearance();
+        _appearance.ThemeApplied += (_, theme) => ThemeChanged?.Invoke(this, theme);
+        SyncAppearance();
         SelectedFallback = FallbackOptions[0];
         SelectedMethod = Methods[0];
-        Load(_settings.Current, includeAppearance: true);
+        Load(_settings.Current);
         _ = RefreshLaunchAtLoginAsync();
         _ = RefreshNetworksAsync();
     }
@@ -102,22 +107,10 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>テーマを選んだ。画面に反映する。</summary>
     public event EventHandler<AppThemeMode>? ThemeChanged;
 
-    /// <summary>設定から選択肢を読み込んでいる間は true (選択の変化を、利用者の操作として保存しないため)。</summary>
-    private bool _isLoading;
+    private readonly AppearanceSettingsModel _appearance;
 
-    /// <summary>
-    /// 外観と表示の言語の保存を、選んだ順に 1 つずつ行うための、最後の保存の処理。
-    /// 前の保存が終わってから次を始めるので、素早く選び直しても、最後に選んだ値がファイルに残る。
-    /// この処理は例外で終わらない (終わると、あとの保存がすべて止まるため)。
-    /// </summary>
-    private Task _appearanceSave = Task.CompletedTask;
-
-    /// <summary>
-    /// テーマと言語を選んだ回数。保存に失敗したとき、そのあとに選び直していなければ、選択肢を保存されている値に戻すのに使う
-    /// (選び直していれば、その保存のほうが新しいので戻さない)。
-    /// </summary>
-    private int _themeRequest;
-    private int _languageRequest;
+    /// <summary><see cref="_appearance"/> の状態を選択肢に写している間は true (写した変化を、利用者の操作として扱わないため)。</summary>
+    private bool _isSyncing;
 
     /// <summary>
     /// 外観と表示の言語を保存できなかったときの理由。「保存」の入力のエラー (<see cref="ErrorText"/>) とは分けて、外観の欄に出す。
@@ -130,135 +123,39 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedThemeChanged(ThemeOption value)
     {
-        if (_isLoading || value is null)
-            return;
-        ThemeChanged?.Invoke(this, value.Theme);
-        var request = ++_themeRequest;
-        QueueAppearanceSave(
-            current => current with { Theme = value.Theme },
-            () =>
-            {
-                if (request == _themeRequest)
-                    RevertTheme();
-            });
+        if (!_isSyncing && value is not null)
+            _appearance.SelectTheme(value.Theme);
     }
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
     {
-        if (value is null)
-            return;
-        IsLanguageRestartRequired = AppLanguageStartup.IsRestartRequired(value.Code);
-        if (_isLoading)
-            return;
-        var request = ++_languageRequest;
-        QueueAppearanceSave(
-            current => current with { Language = value.Code },
-            () =>
-            {
-                if (request == _languageRequest)
-                    RevertLanguage();
-            });
+        if (!_isSyncing && value is not null)
+            _appearance.SelectLanguage(value.Code);
     }
 
-    /// <summary>外観と表示の言語を、ほかの設定項目とは別に、すぐ保存する (前の保存のあとに続ける)。</summary>
-    /// <param name="onFailed">保存できなかったときに、UI スレッドで呼ぶ処理 (選択肢を元に戻す)。</param>
-    private void QueueAppearanceSave(Func<AppSettings, AppSettings> update, Action onFailed)
+    /// <summary>外観と表示の言語の状態を、選択肢と知らせに写す。</summary>
+    private void SyncAppearance()
     {
-        var previous = _appearanceSave;
-        _appearanceSave = SaveAfterAsync(previous, update, onFailed);
-    }
-
-    private async Task SaveAfterAsync(Task previous, Func<AppSettings, AppSettings> update, Action onFailed)
-    {
+        _isSyncing = true;
         try
         {
-            await previous;
-        }
-        catch (Exception)
-        {
-            // 前の保存は例外で終わらないが、念のため、ここで止めない
-        }
-
-        string reason;
-        try
-        {
-            var errors = await _settings.UpdateAsync(update);
-            if (errors.Count == 0)
-            {
-                MainThread.BeginInvokeOnMainThread(() => AppearanceErrorText = string.Empty);
-                return;
-            }
-            reason = string.Join(" ", errors);
-        }
-        catch (Exception ex)
-        {
-            reason = ex.Message;
-        }
-
-        // 知らせる処理の失敗で、この処理を例外で終わらせない
-        var message = reason;
-        try
-        {
-            message = Text.Format(AppStrings.Settings_AppearanceSaveFailed, reason);
-            _log.Error(message);
-        }
-        catch (Exception)
-        {
-        }
-
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            AppearanceErrorText = message;
-            onFailed();
-        });
-    }
-
-    /// <summary>テーマの選択肢と画面を、保存されているテーマに戻す (保存できなかったとき)。</summary>
-    private void RevertTheme()
-    {
-        var saved = _settings.Current.Theme;
-        _isLoading = true;
-        try
-        {
-            SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == saved) ?? ThemeOptions[0];
+            SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == _appearance.Theme) ?? ThemeOptions[0];
+            SelectedLanguage = LanguageOptions.FirstOrDefault(
+                l => string.Equals(l.Code, _appearance.Language, StringComparison.OrdinalIgnoreCase)) ?? LanguageOptions[0];
+            IsLanguageRestartRequired = _appearance.IsLanguageRestartRequired;
+            AppearanceErrorText = _appearance.ErrorText;
         }
         finally
         {
-            _isLoading = false;
-        }
-        ThemeChanged?.Invoke(this, SelectedTheme.Theme);
-    }
-
-    /// <summary>言語の選択肢と知らせを、保存されている言語に戻す (保存できなかったとき)。</summary>
-    private void RevertLanguage()
-    {
-        var saved = _settings.Current.Language;
-        _isLoading = true;
-        try
-        {
-            // OnSelectedLanguageChanged で、知らせ (IsLanguageRestartRequired) も出し直す
-            SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == saved) ?? LanguageOptions[0];
-        }
-        finally
-        {
-            _isLoading = false;
+            _isSyncing = false;
         }
     }
 
     /// <summary>
-    /// 外観と表示の言語の保存が終わるのを待ち、選んでいる言語が保存されているかを返す (再起動の前に呼ぶ)。
-    /// 途中の言語の保存に失敗していれば、あとでテーマの保存が成功していても false になる。
-    /// 起動し直しても表示の言語が変わらない (起動したときと同じ言語が保存されている) ときも false。
+    /// 「今すぐ再起動」の前に、外観と表示の言語の保存が終わるのを待ち、起動し直してよいかを返す。
+    /// false のときは、保存できなかった理由が外観の欄に出ている。
     /// </summary>
-    public async Task<bool> WaitForAppearanceSaveAsync()
-    {
-        await _appearanceSave;
-
-        // 保存できずに選択肢を戻したあとは、選択と保存が同じでも、起動し直しても言語は変わらないので、起動し直さない
-        var saved = _settings.Current.Language;
-        return string.Equals(saved, SelectedLanguage.Code, StringComparison.OrdinalIgnoreCase)
-            && AppLanguageStartup.IsRestartRequired(saved);
-    }
+    public Task<bool> WaitForAppearanceSaveAsync() => _appearance.WaitBeforeRestartAsync();
 
     public bool IsAutoStartSupported => _autoStart.IsSupported;
 
@@ -526,26 +423,12 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 設定を入力欄に読み込む。外観と表示の言語は、<paramref name="includeAppearance"/> が true のとき (画面を作るとき) だけ読む。
+    /// 設定を入力欄に読み込む。外観と表示の言語は読まない (<see cref="_appearance"/> が持ち、選んだときに保存している)。
     /// 選んだときに保存しているので、そのあとは画面の選択を正とする
     /// (保存の途中で読み直すと、古い値に戻って、選択肢と実際のテーマがずれるため)。
     /// </summary>
-    private void Load(AppSettings settings, bool includeAppearance = false)
+    private void Load(AppSettings settings)
     {
-        if (includeAppearance)
-        {
-            _isLoading = true;
-            try
-            {
-                SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Theme == settings.Theme) ?? ThemeOptions[0];
-                SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Code == settings.Language) ?? LanguageOptions[0];
-            }
-            finally
-            {
-                _isLoading = false;
-            }
-        }
-
         SelectedMethod = Methods.FirstOrDefault(m => m.Method == settings.Method) ?? Methods[0];
         SelectedFallback = FallbackOptions.FirstOrDefault(f => f.Method == settings.FallbackMethod) ?? FallbackOptions[0];
         IntervalSeconds = settings.IntervalSeconds.ToString();
