@@ -17,7 +17,7 @@
 		     バージョンは Windows 版 (TetherKeeper.csproj の ApplicationDisplayVersion) と同じ番号にする -->
 		<ApplicationId>com.systemazmax.tetherkeeper</ApplicationId>
 		<ApplicationTitle>TetherKeeper</ApplicationTitle>
-		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
 		<!-- Mac App Store に出すため、サンドボックスで動かす (Entitlements.plist) -->
