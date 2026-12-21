@@ -192,6 +192,68 @@ public sealed class AppearanceSettingsModelTests
         Assert.Equal(AppThemeMode.Light, model.Theme);
     }
 
+    [Theory]
+    [InlineData("fr", "")]
+    [InlineData("JA", "ja")]
+    [InlineData(" en ", "en")]
+    public void Constructor_TreatsUnsupportedLanguageAsWindowsSetting(string saved, string expected)
+    {
+        var settings = new ControllableSettingsService(new AppSettings { Language = saved });
+
+        var model = Create(settings);
+
+        Assert.Equal(expected, model.Language);
+    }
+
+    [Fact]
+    public async Task SelectLanguage_SavesWindowsSetting_WhenUnsupportedLanguageWasSaved()
+    {
+        var settings = new ControllableSettingsService(new AppSettings { Language = "fr" });
+        var model = Create(settings);
+
+        model.SelectLanguage("ja");
+        model.SelectLanguage(string.Empty);
+        await model.WaitBeforeRestartAsync();
+
+        Assert.Equal(string.Empty, model.Language);
+        Assert.Equal(string.Empty, settings.Current.Language);
+    }
+
+    /// <summary>
+    /// 本番と同じく、UI スレッドへ送った処理を、送った順にあとから動かす。
+    /// 保存の失敗の表示と選択を戻す処理が、再起動してよいかの判定より先に動くことを確かめる (指摘 H)。
+    /// </summary>
+    [Fact]
+    public async Task WaitBeforeRestart_DecidesAfterFailureIsShown_WhenUiWorkIsQueued()
+    {
+        var settings = new ControllableSettingsService(new AppSettings { Language = "ja" });
+        var uiQueue = new System.Collections.Concurrent.ConcurrentQueue<Action>();
+        var model = new AppearanceSettingsModel(
+            settings, TestHelpers.CreateLogService(), uiQueue.Enqueue, reason => $"failed: {reason}", IsRestartRequired);
+        settings.FailNext("locked");
+
+        model.SelectLanguage("en");
+        var wait = model.WaitBeforeRestartAsync();
+        await TestHelpers.WaitUntilAsync(() => uiQueue.Count >= 2);
+
+        // まだ UI スレッドの処理は動いていない
+        Assert.Equal("en", model.Language);
+        Assert.Equal(string.Empty, model.ErrorText);
+
+        // 1 つ目: 失敗の表示と、選択を戻す処理
+        Assert.True(uiQueue.TryDequeue(out var showFailure));
+        showFailure();
+        Assert.Equal("failed: locked", model.ErrorText);
+        Assert.Equal("ja", model.Language);
+        Assert.False(wait.IsCompleted);
+
+        // 2 つ目: 再起動してよいかの判定
+        Assert.True(uiQueue.TryDequeue(out var decide));
+        decide();
+        Assert.False(await wait);
+        Assert.True(uiQueue.IsEmpty);
+    }
+
     [Fact]
     public void Changed_IsRaised_WhenStateChanges()
     {

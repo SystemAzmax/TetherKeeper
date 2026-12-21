@@ -50,7 +50,8 @@ public sealed class AppearanceSettingsModel
         _isRestartRequired = isRestartRequired ?? AppLanguageStartup.IsRestartRequired;
 
         Theme = settings.Current.Theme;
-        Language = settings.Current.Language;
+        // 用意していない言語 (設定ファイルを手で書き換えたときなど) は、画面の選択肢と同じく「Windows の設定に合わせる」として扱う
+        Language = NormalizeLanguage(settings.Current.Language);
         IsLanguageRestartRequired = _isRestartRequired(Language);
     }
 
@@ -98,7 +99,7 @@ public sealed class AppearanceSettingsModel
     /// <summary>表示の言語を選ぶ。すぐに保存する。画面の文言は、起動し直すと切り替わる。</summary>
     public void SelectLanguage(string code)
     {
-        code ??= string.Empty;
+        code = NormalizeLanguage(code);
         if (string.Equals(code, Language, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -194,9 +195,13 @@ public sealed class AppearanceSettingsModel
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>用意している言語のコードは小文字に、それ以外 (空を含む) は空 (Windows の設定に合わせる) にする。</summary>
+    private static string NormalizeLanguage(string? code) =>
+        AppLanguages.IsSupported(code?.Trim()) ? code!.Trim().ToLowerInvariant() : string.Empty;
+
     private void SetLanguage(string code)
     {
-        Language = code;
+        Language = NormalizeLanguage(code);
         IsLanguageRestartRequired = _isRestartRequired(code);
         Changed?.Invoke(this, EventArgs.Empty);
     }
