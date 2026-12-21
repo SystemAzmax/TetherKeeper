@@ -114,6 +114,20 @@ public partial class LocalizationTests
         Assert.Equal(expected, AppLanguages.EffectiveCode(code, CultureInfo.GetCultureInfo(system)));
     }
 
+    [Theory]
+    [InlineData("ja", "ja")]
+    [InlineData(" JA ", "ja")]
+    [InlineData("En", "en")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    [InlineData("fr", "")]
+    [InlineData("ja-JP", "")]
+    public void AppLanguages_Normalize_KeepsOnlySupportedCodes(string? code, string expected)
+    {
+        Assert.Equal(expected, AppLanguages.Normalize(code));
+        Assert.Equal(expected, new AppSettings { Language = code! }.Normalize().Language); // 設定も同じ規則
+    }
+
     [Fact]
     public void Settings_Normalize_ClearsUnsupportedLanguage()
     {

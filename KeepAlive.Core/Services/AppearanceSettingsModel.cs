@@ -51,7 +51,7 @@ public sealed class AppearanceSettingsModel
 
         Theme = settings.Current.Theme;
         // 用意していない言語 (設定ファイルを手で書き換えたときなど) は、画面の選択肢と同じく「Windows の設定に合わせる」として扱う
-        Language = NormalizeLanguage(settings.Current.Language);
+        Language = AppLanguages.Normalize(settings.Current.Language);
         IsLanguageRestartRequired = _isRestartRequired(Language);
     }
 
@@ -99,7 +99,7 @@ public sealed class AppearanceSettingsModel
     /// <summary>表示の言語を選ぶ。すぐに保存する。画面の文言は、起動し直すと切り替わる。</summary>
     public void SelectLanguage(string code)
     {
-        code = NormalizeLanguage(code);
+        code = AppLanguages.Normalize(code);
         if (string.Equals(code, Language, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -129,7 +129,7 @@ public sealed class AppearanceSettingsModel
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _postToUi(() =>
         {
-            var saved = _settings.Current.Language;
+            var saved = AppLanguages.Normalize(_settings.Current.Language);
             result.TrySetResult(
                 string.Equals(saved, Language, StringComparison.OrdinalIgnoreCase) && _isRestartRequired(saved));
         });
@@ -195,14 +195,12 @@ public sealed class AppearanceSettingsModel
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>用意している言語のコードは小文字に、それ以外 (空を含む) は空 (Windows の設定に合わせる) にする。</summary>
-    private static string NormalizeLanguage(string? code) =>
-        AppLanguages.IsSupported(code?.Trim()) ? code!.Trim().ToLowerInvariant() : string.Empty;
-
     private void SetLanguage(string code)
     {
-        Language = NormalizeLanguage(code);
-        IsLanguageRestartRequired = _isRestartRequired(code);
+        // 選択肢と同じ形にそろえた値で、言語と知らせの両方を決める
+        var normalized = AppLanguages.Normalize(code);
+        Language = normalized;
+        IsLanguageRestartRequired = _isRestartRequired(normalized);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

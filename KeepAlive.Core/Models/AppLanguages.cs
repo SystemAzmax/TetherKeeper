@@ -37,6 +37,16 @@ public static class AppLanguages
         IsSupported(code) ? CultureInfo.GetCultureInfo(code!) : null;
 
     /// <summary>
+    /// 設定に保存する形にそろえる。用意している言語は小文字に、それ以外 (空、用意していない言語、地域付きなど) は空
+    /// (Windows の設定に合わせる) にする。設定 (<see cref="AppSettings.Normalize"/>) と設定の画面で、同じ規則を使う。
+    /// </summary>
+    public static string Normalize(string? code)
+    {
+        var trimmed = code?.Trim();
+        return IsSupported(trimmed) ? trimmed!.ToLowerInvariant() : string.Empty;
+    }
+
+    /// <summary>
     /// 設定の言語のコードで、実際に表示される言語のコードを返す。
     /// 空 (Windows の表示言語に合わせる) や用意していない言語なら、<paramref name="systemUICulture"/> の言語が用意してあればそれ、
     /// 無ければ既定の言語。

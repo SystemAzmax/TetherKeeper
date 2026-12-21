@@ -219,6 +219,38 @@ public sealed class AppearanceSettingsModelTests
         Assert.Equal(string.Empty, settings.Current.Language);
     }
 
+    [Fact]
+    public async Task LanguageSaveFailure_RevertsToWindowsSetting_WhenUnsupportedLanguageWasSaved()
+    {
+        var settings = new ControllableSettingsService(new AppSettings { Language = "fr" });
+        var model = Create(settings);
+        settings.FailNext("locked");
+
+        model.SelectLanguage("en"); // 失敗し、保存されている fr に戻そうとする
+        await model.WaitBeforeRestartAsync();
+
+        Assert.Equal(string.Empty, model.Language);
+        Assert.Equal("failed: locked", model.ErrorText);
+    }
+
+    [Fact]
+    public async Task RestartDecision_UsesNormalizedLanguage()
+    {
+        var settings = new ControllableSettingsService(new AppSettings { Language = "FR" });
+        var asked = new List<string?>();
+        var model = new AppearanceSettingsModel(
+            settings, TestHelpers.CreateLogService(), action => action(), reason => reason,
+            code => { asked.Add(code); return IsRestartRequired(code); });
+        settings.FailNext("locked");
+
+        model.SelectLanguage(" EN ");
+        await model.WaitBeforeRestartAsync();
+
+        // 判定に渡すのは、いつも選択肢と同じ形 (小文字か空) にそろえた値
+        Assert.All(asked, code => Assert.Equal(AppLanguages.Normalize(code), code));
+        Assert.Contains("en", asked);
+    }
+
     /// <summary>
     /// 本番と同じく、UI スレッドへ送った処理を、送った順にあとから動かす。
     /// 保存の失敗の表示と選択を戻す処理が、再起動してよいかの判定より先に動くことを確かめる (指摘 H)。

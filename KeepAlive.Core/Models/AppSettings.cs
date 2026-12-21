@@ -208,7 +208,7 @@ public sealed record AppSettings
         return this with
         {
             // 用意していない言語 (手編集や、言語を減らした場合) は、Windows の表示言語に合わせる
-            Language = AppLanguages.IsSupported(Language?.Trim()) ? Language!.Trim().ToLowerInvariant() : string.Empty,
+            Language = AppLanguages.Normalize(Language),
             Theme = Enum.IsDefined(Theme) ? Theme : AppThemeMode.System,
             Method = method,
             // 不正な値や、通信方式と同じ方式は、予備なしにする
