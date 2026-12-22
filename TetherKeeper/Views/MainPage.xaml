@@ -127,6 +127,25 @@
                        IsVisible="{Binding IsDataLimitReached}"
                        FontSize="12"
                        TextColor="#E53935" />
+                <!-- Windows が接続について持っている課金の状態。上限に近い・超えている・ローミング中なら目立つ色にする -->
+                <!-- 直接指定した色はトリガーより優先されることがあるため、既定の色もスタイルに置く -->
+                <Label Text="{Binding ConnectionCostText}"
+                       IsVisible="{Binding HasConnectionCost}"
+                       FontSize="12"
+                       LineBreakMode="WordWrap">
+                    <Label.Style>
+                        <Style TargetType="Label">
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
+                            <Style.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding HasConnectionCostWarning, x:DataType=vm:MainViewModel}"
+                                             Value="True">
+                                    <Setter Property="TextColor" Value="#FB8C00" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Label.Style>
+                </Label>
             </VerticalStackLayout>
         </Border>
 

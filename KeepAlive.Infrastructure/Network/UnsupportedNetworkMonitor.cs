@@ -16,4 +16,6 @@ public sealed class UnsupportedNetworkMonitor : INetworkMonitor
 #pragma warning restore CS0067
 
     public IReadOnlyList<ConnectedNetwork> GetConnectedNetworks() => [];
+
+    public ConnectionCost? GetInternetConnectionCost() => null;
 }

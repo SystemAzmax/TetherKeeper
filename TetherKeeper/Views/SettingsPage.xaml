@@ -92,6 +92,20 @@
             <Label Text="{x:Static res:AppStrings.Settings_DataLimitHint}"
                    Style="{StaticResource Hint}" />
 
+            <!-- Windows が接続について持っている、データの上限とローミングの情報 -->
+            <VerticalStackLayout IsVisible="{Binding IsConnectionCostSupported}" Spacing="4" Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{x:Static res:AppStrings.Settings_StopOnWindowsDataLimit}" VerticalOptions="Center" />
+                    <Switch Grid.Column="1" IsToggled="{Binding StopOnWindowsDataLimit}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{x:Static res:AppStrings.Settings_NotifyOnConnectionCost}" VerticalOptions="Center" />
+                    <Switch Grid.Column="1" IsToggled="{Binding NotifyOnConnectionCost}" />
+                </Grid>
+                <Label Text="{x:Static res:AppStrings.Settings_WindowsDataLimitHint}"
+                       Style="{StaticResource Hint}" />
+            </VerticalStackLayout>
+
             <!-- 毎週の自動停止 -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                 <Label Text="{x:Static res:AppStrings.Settings_WeeklyStop}" VerticalOptions="Center" />

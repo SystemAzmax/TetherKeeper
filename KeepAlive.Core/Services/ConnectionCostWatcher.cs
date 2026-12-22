@@ -1,0 +1,278 @@
+using KeepAlive.Core.Configuration;
+using KeepAlive.Core.Interfaces;
+using KeepAlive.Core.Models;
+
+namespace KeepAlive.Core.Services;
+
+/// <summary>
+/// OS がインターネットに使っている接続の課金の状態 (<see cref="ConnectionCost"/>) を見て、
+/// キープアライブの動作中にデータの上限に近づいたとき・超えたとき・ローミング中のときに知らせる。
+/// <see cref="AppSettings.StopOnWindowsDataLimit"/> がオンなら、上限を超えたときにキープアライブを停止する。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 状態は、接続の変化の通知 (落ち着くまで <see cref="KeepAliveOptions.NetworkChangeDelay"/> 待つ)、開始と停止、
+/// 停止の設定の変更、<see cref="KeepAliveOptions.ConnectionCostCheckInterval"/> ごとの確認で取り直す。
+/// </para>
+/// <para>
+/// 同じ状態は、1 回の動作 (開始から停止まで) の間に 1 回だけ知らせる。状態が消えてからまた付いたときと、次に開始したときは、また知らせる。
+/// 上限を超えて停止したときは、停止したことを必ず知らせる (開始してもすぐに止まる理由が分かるように)。
+/// 通知を出すかどうか (<see cref="AppSettings.NotifyOnConnectionCost"/>) は、通知を出す側で決める。
+/// </para>
+/// </remarks>
+public sealed class ConnectionCostWatcher : IDisposable
+{
+    private readonly INetworkMonitor _monitor;
+    private readonly IKeepAliveWorker _worker;
+    private readonly ISettingsService _settings;
+    private readonly ILogService _log;
+    private readonly TimeProvider _timeProvider;
+    private readonly KeepAliveOptions _options;
+
+    private readonly object _gate = new();
+    private readonly SemaphoreSlim _refreshing = new(1, 1);
+    private ITimer? _delayTimer;
+    private ITimer? _checkTimer;
+    private bool _activated;
+    private bool _disposed;
+    private ConnectionCost? _current;
+
+    /// <summary>この動作の間に知らせた状態と、そのネットワークの名前。</summary>
+    private ConnectionCostWarnings _alerted;
+    private string? _alertedNetwork;
+
+    private bool _lastStopOnLimit;
+
+    public ConnectionCostWatcher(
+        INetworkMonitor monitor,
+        IKeepAliveWorker worker,
+        ISettingsService settings,
+        ILogService log,
+        TimeProvider timeProvider,
+        KeepAliveOptions options)
+    {
+        _monitor = monitor;
+        _worker = worker;
+        _settings = settings;
+        _log = log;
+        _timeProvider = timeProvider;
+        _options = options;
+        _lastStopOnLimit = settings.Current.StopOnWindowsDataLimit;
+
+        _monitor.NetworksChanged += OnNetworksChanged;
+        _worker.StateChanged += OnWorkerStateChanged;
+        _settings.SettingsChanged += OnSettingsChanged;
+    }
+
+    /// <summary>この OS で使えるか。</summary>
+    public bool IsSupported => _monitor.IsSupported;
+
+    /// <summary>最後に取得した課金の状態。インターネットにつながっていない場合や、まだ取得していない場合は null。</summary>
+    public ConnectionCost? Current
+    {
+        get { lock (_gate) return _current; }
+    }
+
+    /// <summary><see cref="Current"/> が変わった。どのスレッドから発火するかは決まっていない。</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>利用者に知らせることがある。どのスレッドから発火するかは決まっていない。</summary>
+    public event EventHandler<ConnectionCostAlert>? AlertRaised;
+
+    /// <summary>
+    /// 設定を読み込んだあとに 1 回だけ呼ぶ。今の状態を取得し、以降は変化を見る。
+    /// 呼ぶまでは、接続が変わっても何もしない (読み込み前の既定の設定で動かないようにするため)。
+    /// </summary>
+    public Task ActivateAsync()
+    {
+        lock (_gate)
+        {
+            if (_activated || _disposed || !_monitor.IsSupported)
+                return Task.CompletedTask;
+            _activated = true;
+            _lastStopOnLimit = _settings.Current.StopOnWindowsDataLimit;
+            _checkTimer = _timeProvider.CreateTimer(
+                _ => _ = RefreshAsync(), null, _options.ConnectionCostCheckInterval, _options.ConnectionCostCheckInterval);
+        }
+
+        return RefreshAsync();
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            _delayTimer?.Dispose();
+            _delayTimer = null;
+            _checkTimer?.Dispose();
+            _checkTimer = null;
+        }
+
+        _monitor.NetworksChanged -= OnNetworksChanged;
+        _worker.StateChanged -= OnWorkerStateChanged;
+        _settings.SettingsChanged -= OnSettingsChanged;
+    }
+
+    private void OnNetworksChanged(object? sender, EventArgs e)
+    {
+        lock (_gate)
+        {
+            if (!_activated || _disposed)
+                return;
+
+            // 通知が続く間は待ち直し、最後の通知から一定時間たってから 1 回だけ取り直す
+            _delayTimer?.Dispose();
+            _delayTimer = _timeProvider.CreateTimer(
+                _ => _ = RefreshAsync(), null, _options.NetworkChangeDelay, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void OnWorkerStateChanged(object? sender, EventArgs e)
+    {
+        lock (_gate)
+        {
+            if (!_activated || _disposed)
+                return;
+        }
+
+        // 開始したときは、すでに付いている状態 (ローミング中など) を知らせ、上限を超えていれば止める
+        _ = RefreshAsync();
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        lock (_gate)
+        {
+            var previous = _lastStopOnLimit;
+            _lastStopOnLimit = settings.StopOnWindowsDataLimit;
+            if (!_activated || _disposed || previous == settings.StopOnWindowsDataLimit)
+                return;
+        }
+
+        // 停止をオンにしたときに上限を超えていれば、すぐに止める
+        _ = RefreshAsync();
+    }
+
+    /// <summary>課金の状態を取り直し、知らせることがあれば知らせ、上限を超えていれば停止する。</summary>
+    private async Task RefreshAsync()
+    {
+        await _refreshing.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
+            }
+
+            ConnectionCost? cost;
+            try
+            {
+                cost = _monitor.GetInternetConnectionCost();
+            }
+            catch (Exception ex)
+            {
+                _log.Warning(Text.Format(CoreStrings.CostWatch_Failed, ex.GetType().Name, ex.Message));
+                return;
+            }
+
+            UpdateCurrent(cost);
+
+            var isRunning = _worker.IsRunning;
+            ConnectionCostWarnings newWarnings;
+            lock (_gate)
+            {
+                if (!isRunning)
+                {
+                    // 停止したら知らせた状態を忘れ、次に開始したときに、また知らせる
+                    _alerted = ConnectionCostWarnings.None;
+                    _alertedNetwork = null;
+                    return;
+                }
+
+                // インターネットにつながっていない間は、知らせた状態を覚えたままにする
+                // (一瞬切れてつながり直すたびに、同じことを知らせないため)
+                if (cost is null)
+                    return;
+
+                if (cost.NetworkName != _alertedNetwork)
+                {
+                    _alerted = ConnectionCostWarnings.None;
+                    _alertedNetwork = cost.NetworkName;
+                }
+
+                newWarnings = cost.Warnings & ~_alerted;
+                // 消えた状態は忘れ、また付いたときに知らせる
+                _alerted = cost.Warnings;
+            }
+
+            var stop = _settings.Current.StopOnWindowsDataLimit && cost.Warnings.HasFlag(ConnectionCostWarnings.OverDataLimit);
+            if (stop)
+            {
+                _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
+                await _worker.StopAsync().ConfigureAwait(false);
+                newWarnings |= ConnectionCostWarnings.OverDataLimit;
+            }
+
+            foreach (var kind in new[] { ConnectionCostWarnings.OverDataLimit, ConnectionCostWarnings.ApproachingDataLimit, ConnectionCostWarnings.Roaming })
+            {
+                if (!newWarnings.HasFlag(kind))
+                    continue;
+
+                var alert = new ConnectionCostAlert(kind, cost.NetworkName, Stopped: stop && kind == ConnectionCostWarnings.OverDataLimit);
+                if (!alert.Stopped)
+                    _log.Warning(alert.Message);
+                Raise(AlertRaised, alert);
+            }
+        }
+        catch (Exception ex)
+        {
+            // 状態の取得や通知先の失敗で、アプリを落とさない
+            _log.Warning(Text.Format(CoreStrings.CostWatch_Failed, ex.GetType().Name, ex.Message));
+        }
+        finally
+        {
+            _refreshing.Release();
+        }
+    }
+
+    private void UpdateCurrent(ConnectionCost? cost)
+    {
+        lock (_gate)
+        {
+            if (_current == cost)
+                return;
+            _current = cost;
+        }
+
+        Raise(Changed, EventArgs.Empty);
+    }
+
+    private void Raise<T>(EventHandler<T>? handler, T args)
+    {
+        try
+        {
+            handler?.Invoke(this, args);
+        }
+        catch (Exception ex)
+        {
+            // 通知先 (画面など) の不具合で、状態の確認を止めない
+            _log.Error(Text.Format(CoreStrings.CostWatch_Failed, ex.GetType().Name, ex.Message));
+        }
+    }
+
+    private void Raise(EventHandler? handler, EventArgs args)
+    {
+        try
+        {
+            handler?.Invoke(this, args);
+        }
+        catch (Exception ex)
+        {
+            _log.Error(Text.Format(CoreStrings.CostWatch_Failed, ex.GetType().Name, ex.Message));
+        }
+    }
+}

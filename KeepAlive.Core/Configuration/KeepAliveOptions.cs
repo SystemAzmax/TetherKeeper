@@ -32,4 +32,10 @@ public sealed class KeepAliveOptions
     /// 接続の変化は 1 回で何度も通知されるうえ、Wi-Fi は一瞬切れてすぐつながり直すことがあるため、落ち着くまで待つ。
     /// </summary>
     public TimeSpan NetworkChangeDelay { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// 接続の課金の状態 (データの上限、ローミング) を確かめる間隔。
+    /// 状態の変化は接続の変化として通知されるが、通知されない場合に備えて、この間隔でも確かめる。
+    /// </summary>
+    public TimeSpan ConnectionCostCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
 }

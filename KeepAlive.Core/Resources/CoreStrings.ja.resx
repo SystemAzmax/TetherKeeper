@@ -281,6 +281,60 @@
   <data name="NetworkControl_Failed" xml:space="preserve">
     <value>ネットワークに応じた自動開始・停止の処理に失敗しました: {0}: {1}</value>
   </data>
+  <data name="Cost_Summary" xml:space="preserve">
+    <value>接続「{0}」: {1}{2}</value>
+  </data>
+  <data name="Cost_Separator" xml:space="preserve">
+    <value>・</value>
+  </data>
+  <data name="Cost_Metered" xml:space="preserve">
+    <value>従量制課金</value>
+  </data>
+  <data name="Cost_NotMetered" xml:space="preserve">
+    <value>従量制課金ではない</value>
+  </data>
+  <data name="Cost_ApproachingDataLimit" xml:space="preserve">
+    <value>データの上限に近い</value>
+  </data>
+  <data name="Cost_OverDataLimit" xml:space="preserve">
+    <value>データの上限を超えている</value>
+  </data>
+  <data name="Cost_Roaming" xml:space="preserve">
+    <value>ローミング中</value>
+  </data>
+  <data name="Cost_PlanUsage" xml:space="preserve">
+    <value>（Windows のデータ使用量: {0:N0} / {1:N0} MB）</value>
+  </data>
+  <data name="Cost_PlanLimit" xml:space="preserve">
+    <value>（Windows のデータの上限: {0:N0} MB）</value>
+  </data>
+  <data name="CostAlert_ApproachingTitle" xml:space="preserve">
+    <value>データの上限に近づいています</value>
+  </data>
+  <data name="CostAlert_ApproachingMessage" xml:space="preserve">
+    <value>Windows によると、「{0}」の通信量がデータの上限に近づいています。</value>
+  </data>
+  <data name="CostAlert_OverTitle" xml:space="preserve">
+    <value>データの上限を超えました</value>
+  </data>
+  <data name="CostAlert_OverMessage" xml:space="preserve">
+    <value>Windows によると、「{0}」の通信量がデータの上限を超えました。</value>
+  </data>
+  <data name="CostAlert_OverStoppedMessage" xml:space="preserve">
+    <value>Windows によると、「{0}」の通信量がデータの上限を超えたため、キープアライブを停止しました。</value>
+  </data>
+  <data name="CostAlert_RoamingTitle" xml:space="preserve">
+    <value>ローミング中です</value>
+  </data>
+  <data name="CostAlert_RoamingMessage" xml:space="preserve">
+    <value>「{0}」はローミング中です。通信に追加の料金がかかることがあります。</value>
+  </data>
+  <data name="CostWatch_Stopping" xml:space="preserve">
+    <value>Windows によると、「{0}」の通信量がデータの上限を超えたため、キープアライブを停止します。</value>
+  </data>
+  <data name="CostWatch_Failed" xml:space="preserve">
+    <value>接続の課金の状態を取得できませんでした: {0}: {1}</value>
+  </data>
   <data name="Traffic_Single" xml:space="preserve">
     <value>約 {0} {1}</value>
   </data>

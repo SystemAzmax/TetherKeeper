@@ -80,7 +80,7 @@ Use "Monitor", "History", and "Settings" at the bottom of the window to switch s
 | Run now | Sends traffic once right away, without waiting for the interval |
 | Exit | Exits the app ("×" only moves the app to the tray; it does not exit) |
 | Auto stop | Choose a date and time and select "Schedule" to stop the keep-alive at that time. Select "In 1 hour" or "In 2 hours" to schedule a stop that long from now. The schedule is cleared when it stops. Select "Cancel" to cancel the schedule. The app does not exit (it exits if you turn on "Exit the app when it stops automatically" on the Settings screen). If you use the weekly auto stop, its schedule is also shown |
-| Data usage | The total data counted while the keep-alive is running. If you set a limit on the Settings screen, the keep-alive stops when it reaches the limit. Select "Reset" to set it back to 0 |
+| Data usage | The total data counted while the keep-alive is running. If you set a limit on the Settings screen, the keep-alive stops when it reaches the limit. Select "Reset" to set it back to 0. Below it, the screen shows information that Windows has about the connection used for the internet (whether it is metered, near or over the data limit, or roaming). When it is near or over the data limit or roaming, the text is shown in orange |
 | Total / Succeeded / Failed / Consecutive failures | Number of runs. A run that succeeds with the fallback method counts as succeeded, and that number is shown below. Select "Reset statistics" to set them back to 0 |
 | Log | Records such as the results of each run. "Clear log" clears only the log on the screen (the log files remain). "Location" opens the folder where the log files are saved (`logs`) |
 
@@ -90,6 +90,7 @@ About data usage:
 - Because it measures every 5 seconds, it may stop slightly after the limit is exceeded.
 - Stopping the keep-alive does not stop traffic from other apps.
 - While the limit is reached, you can't select "Start". Select "Reset" to be able to start again.
+- Text such as `Connection "iPhone": metered` is information that Windows has about the connection. It is separate from the total data usage that the app counts. For connections whose data limit and usage Windows knows, "Windows data usage" is also shown.
 
 ### History
 
@@ -122,6 +123,8 @@ After making changes, select "Save". "Restore defaults" restores the default val
 | Interval (seconds) | How often to send traffic, from 5 to 3600 seconds. The default is 30 seconds. If your connection still drops, try 15 to 30 seconds. Below it, the app shows an estimate of the data used with the selected method and interval (per hour and per 24 hours) |
 | Timeout (milliseconds) | How long to wait for a response, from 500 to 30000 milliseconds. It must be shorter than the interval. The default is 3000 milliseconds |
 | Data limit (MB) | Stops when the total data usage reaches this value. 0 means no limit (default) |
+| Stop when Windows reports that the data limit is exceeded | When on, the keep-alive stops when Windows reports that the connection used for the internet is over its data limit. While it is over the limit, the keep-alive stops right after you start it. It doesn't stop for connections whose limit Windows doesn't know. The default is off |
+| Notify when near or over the data limit, and when roaming | When on, the app notifies you while the keep-alive is running when the connection used for the internet is near or over its data limit, or roaming. Each of these is notified only once between starting and stopping. The default is on |
 | Stop at a set time every week | When on, the keep-alive stops at the set time on the days you choose (only while it is running). Unlike a scheduled date and time, this setting is not cleared when it stops. The default is off |
 | Exit the app when it stops automatically | When on, the app also exits when the keep-alive stops at a scheduled date and time or at the weekly time. It doesn't exit when it stops because of the data limit or a network disconnection. The default is off |
 | Consecutive failures before notifying | When the traffic fails this many times in a row, the app shows a notification and adds a red dot to the tray icon. From 1 to 100. The default is 3 |
@@ -192,6 +195,9 @@ Depending on the connection or device, it may drop even while traffic is being s
 
 If "The limit has been reached, so it can't start." appears, the total data usage has reached "Data limit (MB)".
 Select "Reset" under data usage on the Monitor screen, or change the limit on the Settings screen.
+
+If the keep-alive stops right after you start it and you are notified that it was stopped because data usage is over the data limit, Windows reports that the connection is over its data limit.
+Check the data limit of the connection in Windows Settings → Network & internet, or turn off "Stop when Windows reports that the data limit is exceeded" on the Settings screen.
 
 ### The keep-alive doesn't start when I connect to tethering
 

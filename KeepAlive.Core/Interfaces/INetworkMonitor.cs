@@ -15,4 +15,10 @@ public interface INetworkMonitor
 
     /// <summary>今つながっているネットワークを返す。</summary>
     IReadOnlyList<ConnectedNetwork> GetConnectedNetworks();
+
+    /// <summary>
+    /// OS がインターネットに使っている接続の、課金の状態を返す。インターネットにつながっていない場合や、取得できない OS では null。
+    /// 課金の状態が変わったときも <see cref="NetworksChanged"/> で知らせる。
+    /// </summary>
+    ConnectionCost? GetInternetConnectionCost();
 }

@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IKeepAliveWorker, KeepAliveWorker>();
         services.AddSingleton<NetworkAutoControl>();
+        services.AddSingleton<ConnectionCostWatcher>();
         services.AddSingleton<AutoStopScheduler>();
         services.AddSingleton<ResultHistory>();
         return services;

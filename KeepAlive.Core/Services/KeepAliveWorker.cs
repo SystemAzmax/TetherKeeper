@@ -627,7 +627,7 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
     }
 
     /// <summary>
-    /// 自動停止の条件、失敗の通知、スリープの抑止、ネットワークに応じた開始・停止の設定を除いた設定
+    /// 自動停止の条件、失敗の通知、接続の課金の状態、スリープの抑止、ネットワークに応じた開始・停止の設定を除いた設定
     /// (通信に関わる設定が変わったかの判定用)。
     /// 自動停止の条件だけが変わったときは、通信せずに停止の判定だけをやり直す。
     /// 通知とネットワークの設定は Worker では使わない。スリープの抑止は、設定の変更時に別に切り替える。
@@ -644,6 +644,9 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
             WeeklyStopDays = WeeklyDays.None,
             ExitAppOnAutoStop = false,
             DataLimitMegabytes = 0,
+            // 接続の課金の状態による停止と通知は、ConnectionCostWatcher が行う
+            StopOnWindowsDataLimit = false,
+            NotifyOnConnectionCost = false,
             NotifyOnFailure = false,
             FailureThreshold = 0,
             PreventSleepWhileRunning = false,

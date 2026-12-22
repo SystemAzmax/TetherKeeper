@@ -163,6 +163,9 @@ public partial class SettingsViewModel : ObservableObject
 
     public bool IsNetworkAutoControlSupported => _networkMonitor.IsSupported;
 
+    /// <summary>接続の課金の状態 (Windows のデータの上限、ローミング) を取得できるか。</summary>
+    public bool IsConnectionCostSupported => _networkMonitor.IsSupported;
+
     [ObservableProperty]
     public partial bool AutoControlByNetwork { get; set; }
 
@@ -258,6 +261,12 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>通信量の上限 (MB)。空欄は 0 (上限なし) とみなす。</summary>
     [ObservableProperty]
     public partial string DataLimitMegabytes { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool StopOnWindowsDataLimit { get; set; }
+
+    [ObservableProperty]
+    public partial bool NotifyOnConnectionCost { get; set; }
 
     [ObservableProperty]
     public partial bool NotifyOnFailure { get; set; }
@@ -363,6 +372,8 @@ public partial class SettingsViewModel : ObservableObject
         var httpUrl = HttpUrl.Trim();
         var tcpHost = TcpHost.Trim();
         var notifyOnFailure = NotifyOnFailure;
+        var stopOnWindowsDataLimit = StopOnWindowsDataLimit;
+        var notifyOnConnectionCost = NotifyOnConnectionCost;
         var preventSleep = PreventSleepWhileRunning;
         var weeklyStopEnabled = WeeklyStopEnabled;
         var weeklyStopTime = WeeklyStopTime is { } time
@@ -387,6 +398,8 @@ public partial class SettingsViewModel : ObservableObject
             TcpHost = tcpHost,
             TcpPort = port,
             DataLimitMegabytes = dataLimit,
+            StopOnWindowsDataLimit = stopOnWindowsDataLimit,
+            NotifyOnConnectionCost = notifyOnConnectionCost,
             NotifyOnFailure = notifyOnFailure,
             FailureThreshold = failureThreshold,
             PreventSleepWhileRunning = preventSleep,
@@ -438,6 +451,8 @@ public partial class SettingsViewModel : ObservableObject
         TcpHost = settings.TcpHost;
         TcpPort = settings.TcpPort.ToString();
         DataLimitMegabytes = settings.DataLimitMegabytes.ToString();
+        StopOnWindowsDataLimit = settings.StopOnWindowsDataLimit;
+        NotifyOnConnectionCost = settings.NotifyOnConnectionCost;
         NotifyOnFailure = settings.NotifyOnFailure;
         FailureThreshold = settings.FailureThreshold.ToString();
         PreventSleepWhileRunning = settings.PreventSleepWhileRunning;

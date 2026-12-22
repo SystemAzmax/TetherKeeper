@@ -208,5 +208,7 @@ public sealed class NetworkAutoControlTests : IDisposable
 #pragma warning restore CS0067
 
         public IReadOnlyList<ConnectedNetwork> GetConnectedNetworks() => throw new InvalidOperationException("network boom");
+
+        public ConnectionCost? GetInternetConnectionCost() => throw new InvalidOperationException("network boom");
     }
 }

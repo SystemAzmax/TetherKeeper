@@ -16,6 +16,7 @@ namespace TetherKeeper.WinUI;
 /// <item>ログイン時の自動起動 (起動引数 --tray、または MSIX の StartupTask による起動) → ウィンドウを出さずにトレイに格納した状態で起動</item>
 /// <item>通信の失敗が続いたとき・そこから復旧したとき → 通知を出す。失敗が続いている間はアイコンに赤い印を付ける</item>
 /// <item>指定したネットワークから切断して停止したとき → 通知を出す</item>
+/// <item>接続がデータの上限に近づいた・超えた・ローミング中のとき → 通知を出す。メニューの上部にも出す</item>
 /// </list>
 /// </summary>
 internal sealed class TrayController
@@ -27,6 +28,7 @@ internal sealed class TrayController
     private readonly IKeepAliveWorker _worker;
     private readonly ISettingsService _settings;
     private readonly AutoStopScheduler _autoStop;
+    private readonly ConnectionCostWatcher _connectionCost;
     private readonly AppExitService _exitService;
     private readonly DispatcherQueue _dispatcher;
     private readonly NotifyIcon _notifyIcon;
@@ -40,9 +42,11 @@ internal sealed class TrayController
         ISettingsService settings,
         NetworkAutoControl networkAutoControl,
         AutoStopScheduler autoStop,
+        ConnectionCostWatcher connectionCost,
         AppExitService exitService)
     {
         _autoStop = autoStop;
+        _connectionCost = connectionCost;
         _window = window;
         _appWindow = window.AppWindow;
         _worker = worker;
@@ -71,6 +75,7 @@ internal sealed class TrayController
         };
         _worker.ResultReceived += (_, result) => _dispatcher.TryEnqueue(() => OnResultReceived(result));
         networkAutoControl.StoppedByDisconnection += (_, name) => _dispatcher.TryEnqueue(() => OnStoppedByDisconnection(name));
+        connectionCost.AlertRaised += (_, alert) => _dispatcher.TryEnqueue(() => OnConnectionCostAlert(alert));
         _exitService.Exiting += (_, _) => _notifyIcon.Dispose();
         // UI スレッドで表示まで終えてから応答する (UI が固まっていれば応答せず、依頼元が利用者に知らせる)
         SingleInstance.ListenForActivation(() => _dispatcher.TryEnqueue(() =>
@@ -190,6 +195,10 @@ internal sealed class TrayController
 
         if (scheduledStop is { } stopAt)
             yield return Text.Format(AppStrings.Tray_AutoStopAt, stopAt);
+
+        // 接続の課金の状態は、知らせることがあるときだけ出す (メニューを長くしないため)
+        if (_connectionCost.Current is { Warnings: not ConnectionCostWarnings.None } cost)
+            yield return cost.Describe();
     }
 
     // 以下の async void は、例外を外に出すとアプリが落ちるため、すべて受け止める
@@ -274,6 +283,15 @@ internal sealed class TrayController
             AppStrings.Tray_DisconnectedTitle,
             Text.Format(AppStrings.Tray_DisconnectedMessage, networkName),
             BalloonIcon.Warning);
+    }
+
+    /// <summary>接続がデータの上限に近づいた・超えた・ローミング中であることを知らせる。</summary>
+    private void OnConnectionCostAlert(ConnectionCostAlert alert)
+    {
+        if (!_settings.Current.NotifyOnConnectionCost)
+            return;
+
+        _notifyIcon.ShowBalloon(alert.Title, alert.Message, BalloonIcon.Warning);
     }
 
     private void UpdateToolTip() => _notifyIcon.ToolTip = BuildToolTip();

@@ -130,12 +130,28 @@ internal sealed class FakePowerEventSource : IPowerEventSource
 internal sealed class FakeNetworkMonitor : INetworkMonitor
 {
     private volatile IReadOnlyList<ConnectedNetwork> _networks = [];
+    private volatile ConnectionCost? _cost;
+    private volatile bool _throwOnCost;
 
     public bool IsSupported { get; init; } = true;
 
     public event EventHandler? NetworksChanged;
 
     public IReadOnlyList<ConnectedNetwork> GetConnectedNetworks() => _networks;
+
+    public ConnectionCost? GetInternetConnectionCost() =>
+        _throwOnCost ? throw new InvalidOperationException("cost boom") : _cost;
+
+    /// <summary>課金の状態を変える。<paramref name="notify"/> が true なら変化を通知する。</summary>
+    public void SetCost(ConnectionCost? cost, bool notify = true)
+    {
+        _cost = cost;
+        if (notify)
+            NetworksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>課金の状態の取得で例外を投げるようにする。</summary>
+    public void ThrowOnCost(bool value) => _throwOnCost = value;
 
     /// <summary>接続中のネットワークを変え、変化を通知する。</summary>
     public void SetConnected(params string[] names)

@@ -30,6 +30,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppExitService _exitService;
     private readonly NetworkAutoControl _networkAutoControl;
     private readonly AutoStopScheduler _autoStop;
+    private readonly ConnectionCostWatcher _connectionCost;
     private bool _initialized;
 
     public MainViewModel(
@@ -40,9 +41,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IKeepAliveStrategyResolver resolver,
         AppExitService exitService,
         NetworkAutoControl networkAutoControl,
-        AutoStopScheduler autoStop)
+        AutoStopScheduler autoStop,
+        ConnectionCostWatcher connectionCost)
     {
         _autoStop = autoStop;
+        _connectionCost = connectionCost;
         _worker = worker;
         _settings = settings;
         _dataUsage = dataUsage;
@@ -55,6 +58,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _worker.ResultReceived += OnResultReceived;
         _settings.SettingsChanged += OnSettingsChanged;
         _dataUsage.Changed += OnDataUsageChanged;
+        _connectionCost.Changed += OnConnectionCostChanged;
         _log.EntryAdded += OnLogEntryAdded;
         _log.Cleared += OnLogCleared;
 
@@ -131,6 +135,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsDataLimitReached { get; set; }
 
+    /// <summary>
+    /// インターネットに使っている接続の課金の状態 (例: 接続「iPhone」: 従量制課金・ローミング中)。取得できなければ空。
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasConnectionCost))]
+    public partial string ConnectionCostText { get; set; } = string.Empty;
+
+    public bool HasConnectionCost => ConnectionCostText.Length > 0;
+
+    /// <summary>データの上限に近い・超えている・ローミング中のいずれかか (目立つ色にする)。</summary>
+    [ObservableProperty]
+    public partial bool HasConnectionCostWarning { get; set; }
+
     [ObservableProperty]
     public partial int TotalCount { get; set; }
 
@@ -177,6 +194,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // 指定したネットワークにつながっていれば開始し、以降は接続の変化に合わせて開始・停止する
         await _networkAutoControl.ActivateAsync();
+
+        // 接続の課金の状態 (データの上限、ローミング) を取得し、以降は変化を見る
+        await _connectionCost.ActivateAsync();
     }
 
     /// <summary>次回実行までのカウントダウン表示を更新する (UI タイマーから毎秒呼ぶ)。</summary>
@@ -287,6 +307,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _worker.ResultReceived -= OnResultReceived;
         _settings.SettingsChanged -= OnSettingsChanged;
         _dataUsage.Changed -= OnDataUsageChanged;
+        _connectionCost.Changed -= OnConnectionCostChanged;
         _log.EntryAdded -= OnLogEntryAdded;
         _log.Cleared -= OnLogCleared;
     }
@@ -299,6 +320,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void OnSettingsChanged(object? sender, AppSettings e) => MainThread.BeginInvokeOnMainThread(RefreshAll);
 
     private void OnDataUsageChanged(object? sender, DataUsage e) => MainThread.BeginInvokeOnMainThread(RefreshDataUsage);
+
+    private void OnConnectionCostChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(RefreshConnectionCost);
 
     private void OnLogEntryAdded(object? sender, LogEntry entry) =>
         MainThread.BeginInvokeOnMainThread(() =>
@@ -332,6 +355,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RefreshStatistics();
         RefreshDataUsage();
+        RefreshConnectionCost();
         UpdateCountdown();
     }
 
@@ -403,6 +427,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         DataUsageNote = usage.Since is { } since
             ? Text.Format(AppStrings.DataUsage_Since, since.ToLocalTime())
             : AppStrings.DataUsage_Note;
+    }
+
+    private void RefreshConnectionCost()
+    {
+        var cost = _connectionCost.Current;
+        ConnectionCostText = cost?.Describe() ?? string.Empty;
+        HasConnectionCostWarning = cost is { Warnings: not ConnectionCostWarnings.None };
     }
 
     private void RefreshStatistics()

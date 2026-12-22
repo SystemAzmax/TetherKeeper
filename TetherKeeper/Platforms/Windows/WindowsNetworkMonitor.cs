@@ -1,6 +1,7 @@
 using KeepAlive.Core.Interfaces;
 using KeepAlive.Core.Models;
 using Windows.Networking.Connectivity;
+using ConnectionCost = KeepAlive.Core.Models.ConnectionCost;
 
 namespace TetherKeeper.WinUI;
 
@@ -49,6 +50,38 @@ internal sealed class WindowsNetworkMonitor : INetworkMonitor, IDisposable
         }
 
         return networks;
+    }
+
+    /// <summary>
+    /// Windows がインターネットに使っている接続の課金の状態。
+    /// データの上限と使った量 (<see cref="ConnectionProfile.GetDataPlanStatus"/>) は、Windows が知らない接続では返らない。
+    /// </summary>
+    public ConnectionCost? GetInternetConnectionCost()
+    {
+        var profile = NetworkInformation.GetInternetConnectionProfile();
+        if (profile is null)
+            return null;
+
+        var cost = profile.GetConnectionCost();
+        DataPlanStatus? plan = null;
+        try
+        {
+            plan = profile.GetDataPlanStatus();
+        }
+        catch (Exception ex)
+        {
+            // 上限と使った量は補足の情報のため、取れなくても課金の状態は返す
+            System.Diagnostics.Debug.WriteLine($"WindowsNetworkMonitor: データプランの状態を取得できませんでした: {ex}");
+        }
+
+        return new ConnectionCost(
+            string.IsNullOrEmpty(profile.ProfileName) ? "-" : profile.ProfileName,
+            IsMetered: cost.NetworkCostType is NetworkCostType.Fixed or NetworkCostType.Variable,
+            cost.ApproachingDataLimit,
+            cost.OverDataLimit,
+            cost.Roaming,
+            plan?.DataLimitInMegabytes,
+            plan?.DataPlanUsage is { } usage ? (long)Math.Min(usage.MegabytesUsed, long.MaxValue) : null);
     }
 
     public void Dispose()

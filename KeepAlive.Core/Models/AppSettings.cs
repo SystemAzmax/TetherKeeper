@@ -97,6 +97,18 @@ public sealed record AppSettings
     public int DataLimitMegabytes { get; init; }
 
     /// <summary>
+    /// OS がインターネットに使っている接続について、OS がデータの上限を超えたと判断したら、キープアライブを停止するか (対応 OS のみ)。
+    /// 上限は OS が接続について持っている情報を使う。OS が上限を知らない接続では止まらない。
+    /// 停止しても設定は解除しないため、上限を超えている間は、開始してもすぐに停止する。
+    /// </summary>
+    public bool StopOnWindowsDataLimit { get; init; }
+
+    /// <summary>
+    /// キープアライブの動作中に、接続がデータの上限に近づいたとき・超えたとき・ローミング中のときに通知するか (対応 OS のみ)。
+    /// </summary>
+    public bool NotifyOnConnectionCost { get; init; } = true;
+
+    /// <summary>
     /// 通信の失敗が続いたとき (<see cref="FailureThreshold"/> 回連続) と、そこから復旧したときに通知するか (対応 OS のみ)。
     /// </summary>
     public bool NotifyOnFailure { get; init; } = true;

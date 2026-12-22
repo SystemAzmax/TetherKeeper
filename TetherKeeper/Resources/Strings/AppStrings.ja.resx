@@ -209,6 +209,15 @@
   <data name="Settings_DataLimitHint" xml:space="preserve">
     <value>キープアライブの動作中に数えた通信量の累計がこの値に達したら停止します（0 は上限なし）。ほかのアプリの通信も含みます。累計はモニター画面でリセットするまで、停止やアプリの再起動をまたいで加算します。</value>
   </data>
+  <data name="Settings_StopOnWindowsDataLimit" xml:space="preserve">
+    <value>Windows がデータの上限を超えたと判断したら停止する</value>
+  </data>
+  <data name="Settings_NotifyOnConnectionCost" xml:space="preserve">
+    <value>データの上限に近いとき・超えたとき・ローミング中に通知する</value>
+  </data>
+  <data name="Settings_WindowsDataLimitHint" xml:space="preserve">
+    <value>インターネットに使っている接続について、Windows が持っているデータの上限とローミングの情報を使います。Windows が上限を知らない接続では、停止も通知もしません。今の状態は、モニター画面の「通信量」の欄で確かめられます。</value>
+  </data>
   <data name="Settings_WeeklyStop" xml:space="preserve">
     <value>毎週決まった時刻に停止する</value>
   </data>

@@ -281,6 +281,60 @@
   <data name="NetworkControl_Failed" xml:space="preserve">
     <value>Couldn&apos;t start or stop automatically depending on the network: {0}: {1}</value>
   </data>
+  <data name="Cost_Summary" xml:space="preserve">
+    <value>Connection &quot;{0}&quot;: {1}{2}</value>
+  </data>
+  <data name="Cost_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Cost_Metered" xml:space="preserve">
+    <value>metered</value>
+  </data>
+  <data name="Cost_NotMetered" xml:space="preserve">
+    <value>not metered</value>
+  </data>
+  <data name="Cost_ApproachingDataLimit" xml:space="preserve">
+    <value>near the data limit</value>
+  </data>
+  <data name="Cost_OverDataLimit" xml:space="preserve">
+    <value>over the data limit</value>
+  </data>
+  <data name="Cost_Roaming" xml:space="preserve">
+    <value>roaming</value>
+  </data>
+  <data name="Cost_PlanUsage" xml:space="preserve">
+    <value> (Windows data usage: {0:N0} / {1:N0} MB)</value>
+  </data>
+  <data name="Cost_PlanLimit" xml:space="preserve">
+    <value> (Windows data limit: {0:N0} MB)</value>
+  </data>
+  <data name="CostAlert_ApproachingTitle" xml:space="preserve">
+    <value>Approaching the data limit</value>
+  </data>
+  <data name="CostAlert_ApproachingMessage" xml:space="preserve">
+    <value>According to Windows, data usage on &quot;{0}&quot; is approaching the data limit.</value>
+  </data>
+  <data name="CostAlert_OverTitle" xml:space="preserve">
+    <value>Over the data limit</value>
+  </data>
+  <data name="CostAlert_OverMessage" xml:space="preserve">
+    <value>According to Windows, data usage on &quot;{0}&quot; is over the data limit.</value>
+  </data>
+  <data name="CostAlert_OverStoppedMessage" xml:space="preserve">
+    <value>According to Windows, data usage on &quot;{0}&quot; is over the data limit, so the keep-alive was stopped.</value>
+  </data>
+  <data name="CostAlert_RoamingTitle" xml:space="preserve">
+    <value>Roaming</value>
+  </data>
+  <data name="CostAlert_RoamingMessage" xml:space="preserve">
+    <value>&quot;{0}&quot; is roaming. Data may cost extra.</value>
+  </data>
+  <data name="CostWatch_Stopping" xml:space="preserve">
+    <value>Stopping the keep-alive because data usage on &quot;{0}&quot; is over the data limit, according to Windows.</value>
+  </data>
+  <data name="CostWatch_Failed" xml:space="preserve">
+    <value>Couldn&apos;t get the cost of the connection: {0}: {1}</value>
+  </data>
   <data name="Traffic_Single" xml:space="preserve">
     <value>about {0} {1}</value>
   </data>
