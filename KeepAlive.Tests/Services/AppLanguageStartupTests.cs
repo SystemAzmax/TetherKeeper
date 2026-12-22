@@ -5,7 +5,7 @@ using KeepAlive.Core.Services;
 namespace KeepAlive.Tests.Services;
 
 /// <summary>
-/// 起動のいちばん初めに設定ファイルから表示言語を読む処理 (Windows 版と macOS 版で共通)。
+/// 起動のいちばん初めに設定ファイルから表示言語を読む処理。
 /// 表示言語を変える <see cref="AppLanguageStartup.Apply"/> は、ほかのテストの文言に影響するため、ここでは確かめない。
 /// </summary>
 public sealed class AppLanguageStartupTests : IDisposable

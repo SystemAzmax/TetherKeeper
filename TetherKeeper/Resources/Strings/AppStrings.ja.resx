@@ -535,9 +535,6 @@ URL: {0}
   <data name="Language_RestartNow" xml:space="preserve">
     <value>今すぐ再起動</value>
   </data>
-  <data name="Language_AppliesNextStart" xml:space="preserve">
-    <value>保存しました。言語は次に起動したときに切り替わります。</value>
-  </data>
   <data name="Language_RestartFailed" xml:space="preserve">
     <value>再起動できませんでした（{0}）。アプリを閉じて、もう一度開いてください。</value>
   </data>

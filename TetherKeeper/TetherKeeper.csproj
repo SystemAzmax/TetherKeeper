@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<!-- Windows 版だけを作る。macOS 版は AppKit で作る別のプロジェクト (TetherKeeper.Mac) にする
-		     (docs/設計判断.md の「macOS 版を AppKit のメニューバー常駐アプリとして別に作る」を参照) -->
+		<!-- Windows 版だけを作る (macOS 版は作らない。docs/設計判断.md の「6. macOS 版は作らない」を参照) -->
 		<TargetFrameworks>net10.0-windows10.0.19041.0</TargetFrameworks>
 
 		<OutputType>Exe</OutputType>

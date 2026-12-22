@@ -57,8 +57,7 @@ public static class ServiceCollectionExtensions
         }
         else
         {
-            // macOS 版のログイン時の起動 (SMAppService) は、TetherKeeper.Mac で差し替える。
-            // スリープ・復帰の検知とスリープの抑止は、macOS 版にはまだ無い
+            // アプリは Windows 版だけ。Windows 以外 (テストを Windows 以外で動かす場合など) では、何もしない実装にする
             services.AddSingleton<IPowerEventSource, NullPowerEventSource>();
             services.AddSingleton<ISleepInhibitor, UnsupportedSleepInhibitor>();
             services.AddSingleton<IAutoStartService, UnsupportedAutoStartService>();

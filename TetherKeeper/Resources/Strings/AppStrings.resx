@@ -535,9 +535,6 @@ A running keep-alive stops for now. If it is set to start automatically, it star
   <data name="Language_RestartNow" xml:space="preserve">
     <value>Restart now</value>
   </data>
-  <data name="Language_AppliesNextStart" xml:space="preserve">
-    <value>Saved. The language changes the next time the app starts.</value>
-  </data>
   <data name="Language_RestartFailed" xml:space="preserve">
     <value>Couldn't restart ({0}). Close the app and open it again.</value>
   </data>

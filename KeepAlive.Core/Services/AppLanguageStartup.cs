@@ -7,7 +7,6 @@ namespace KeepAlive.Core.Services;
 /// <summary>
 /// 設定で選んだ表示言語 (<see cref="AppSettings.Language"/>) を、起動のいちばん初めに反映する。
 /// 画面の文言は画面を作るときに読み込むため、設定の読み込み (非同期) を待たずに、設定ファイルから直接読む。
-/// Windows 版と macOS 版の両方で使う。
 /// </summary>
 public static class AppLanguageStartup
 {

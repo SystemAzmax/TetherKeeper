@@ -45,12 +45,11 @@ public partial class LocalizationTests
     }
 
     /// <summary>
-    /// 画面の文言 (Windows 版の AppStrings と macOS 版の MacStrings)。
-    /// どちらもテストから参照できないプロジェクトにあるため、.resx のファイルを直接読んで確かめる。
+    /// 画面の文言 (AppStrings)。
+    /// テストから参照できないプロジェクト (MAUI の Windows 版) にあるため、.resx のファイルを直接読んで確かめる。
     /// </summary>
     [Theory]
     [InlineData("TetherKeeper/Resources/Strings/AppStrings")]
-    [InlineData("TetherKeeper.Mac/Strings/MacStrings")]
     public void UiStrings_AllLanguages_HaveSameKeysAndPlaceholdersAsEnglish(string baseName)
     {
         var root = FindRepositoryRoot();
