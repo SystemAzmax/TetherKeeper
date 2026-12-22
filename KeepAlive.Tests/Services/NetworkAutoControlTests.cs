@@ -8,6 +8,7 @@ namespace KeepAlive.Tests.Services;
 public sealed class NetworkAutoControlTests : IDisposable
 {
     private const string Tethering = "iPhone";
+    private const string UsbTethering = "iPhone USB";
     private static readonly TimeSpan Delay = TimeSpan.FromSeconds(5);
 
     private readonly FakeTimeProvider _time = new();
@@ -22,7 +23,7 @@ public sealed class NetworkAutoControlTests : IDisposable
     public NetworkAutoControlTests()
     {
         _log = TestHelpers.CreateLogService(_time);
-        _store.Stored = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkName = Tethering };
+        _store.Stored = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkNames = NetworkNameList.Of(Tethering, UsbTethering) };
         _settings = new SettingsService(_store, _log);
         _settings.LoadAsync().GetAwaiter().GetResult();
         _control = new NetworkAutoControl(
@@ -180,11 +181,88 @@ public sealed class NetworkAutoControlTests : IDisposable
         await _control.ActivateAsync();
 
         // 対象を変えただけでは、前の対象からの「切断」とはみなさない
-        await _settings.SaveAsync(_settings.Current with { AutoControlNetworkName = "Android" });
+        await _settings.SaveAsync(_settings.Current with { AutoControlNetworkNames = NetworkNameList.Of("Android") });
         await Task.Delay(100);
 
         Assert.True(_worker.IsRunning);
         Assert.Equal(0, _worker.StopCount);
+    }
+
+    [Fact]
+    public async Task ConnectingToAnyTarget_Starts()
+    {
+        await _control.ActivateAsync();
+
+        ChangeNetworks("イーサネット", UsbTethering);
+
+        await TestHelpers.WaitUntilAsync(() => _worker.IsRunning);
+        Assert.Contains(_log.GetEntries(), e => e.Message.Contains(UsbTethering));
+    }
+
+    [Fact]
+    public async Task SwitchingBetweenTargets_KeepsRunning()
+    {
+        _monitor.SetConnected(Tethering);
+        await _control.ActivateAsync();
+        Assert.True(_worker.IsRunning);
+
+        // Wi-Fi のテザリングから USB のテザリングへ (一瞬どちらにもつながらない時間があっても、待ち時間の中なら続ける)
+        _monitor.SetConnected();
+        _time.Advance(TimeSpan.FromSeconds(1));
+        ChangeNetworks(UsbTethering);
+        await Task.Delay(100);
+
+        Assert.True(_worker.IsRunning);
+        Assert.Equal(1, _worker.StartCount);
+        Assert.Equal(0, _worker.StopCount);
+    }
+
+    [Fact]
+    public async Task DisconnectingFromAllTargets_Stops_WithLastConnectedName()
+    {
+        _monitor.SetConnected(Tethering);
+        await _control.ActivateAsync();
+        ChangeNetworks(UsbTethering);
+        await Task.Delay(100);
+        Assert.True(_worker.IsRunning);
+
+        ChangeNetworks("自宅の Wi-Fi");
+
+        await TestHelpers.WaitUntilAsync(() => { lock (_stoppedBy) return _stoppedBy.Count == 1; });
+        Assert.False(_worker.IsRunning);
+        Assert.Equal(UsbTethering, _stoppedBy[0]);
+    }
+
+    [Fact]
+    public async Task ConnectedToSeveralTargets_StopsOnlyWhenAllAreGone()
+    {
+        _monitor.SetConnected(Tethering, UsbTethering);
+        await _control.ActivateAsync();
+
+        ChangeNetworks(Tethering);
+        await Task.Delay(100);
+        Assert.True(_worker.IsRunning);
+
+        ChangeNetworks();
+        await TestHelpers.WaitUntilAsync(() => !_worker.IsRunning);
+        await TestHelpers.WaitUntilAsync(() => { lock (_stoppedBy) return _stoppedBy.Count == 1; });
+        Assert.Equal(Tethering, _stoppedBy[0]);
+    }
+
+    [Fact]
+    public async Task AddingTargetWhileConnected_StartsImmediately()
+    {
+        await _settings.SaveAsync(_settings.Current with { AutoControlNetworkNames = NetworkNameList.Of(Tethering) });
+        _monitor.SetConnected("Android");
+        await _control.ActivateAsync();
+        Assert.Equal(0, _worker.StartCount);
+
+        await _settings.SaveAsync(_settings.Current with
+        {
+            AutoControlNetworkNames = _settings.Current.AutoControlNetworkNames.Add("Android"),
+        });
+
+        await TestHelpers.WaitUntilAsync(() => _worker.StartCount == 1);
     }
 
     [Fact]

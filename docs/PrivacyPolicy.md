@@ -51,8 +51,8 @@ SystemAzmax（以下「開発者」）は、Windows 用アプリ「テザリン�
 
 通信量は、PC のネットワーク アダプターの送受信量を、PC の中で数えています。通信の内容は読み取りません。
 
-「指定したネットワークに接続したら開始し、切断したら停止する」を使う場合、本アプリは、PC が接続しているネットワークの名前（Wi-Fi のネットワーク名（SSID）など）を Windows から読み取ります。
-読み取った名前は、設定画面の一覧の表示と、指定したネットワークにつながっているかの判定にだけ使います。保存するのは、利用者が選んだネットワークの名前だけです。位置情報は使いません。
+「指定したネットワークのどれかに接続したら開始し、どれにもつながっていなくなったら停止する」を使う場合、本アプリは、PC が接続しているネットワークの名前（Wi-Fi のネットワーク名（SSID）など）を Windows から読み取ります。
+読み取った名前は、設定画面の一覧の表示と、指定したネットワークにつながっているかの判定にだけ使います。保存するのは、利用者が選んだ（または入力した）ネットワークの名前だけです。位置情報は使いません。
 
 本アプリは、インターネットに使っている接続について、その接続の名前と、Windows が持っている課金の情報（従量制課金の接続か、データの上限に近いか・超えたか、ローミング中か、Windows が知っているデータの上限と使用量）を Windows から読み取ります。
 読み取った情報は、モニター画面とタスクトレイのメニューへの表示、通知、データの上限を超えたときの停止（設定でオンにした場合）にだけ使い、保存しません（知らせた内容は動作の記録（ログ）に残ります）。
@@ -124,8 +124,8 @@ This information is never sent to the developer.
 
 The app counts data usage on your PC from the amount of data sent and received by the network adapter. It does not read the content of any traffic.
 
-If you use "Start when connected to the specified network and stop when disconnected", the app reads the names of the networks your PC is connected to (such as Wi-Fi network names (SSIDs)) from Windows.
-The app uses these names only to show the list on the Settings screen and to check whether your PC is connected to the specified network. It saves only the network name you choose. The app does not use location information.
+If you use "Start when connected to any of the specified networks and stop when connected to none of them", the app reads the names of the networks your PC is connected to (such as Wi-Fi network names (SSIDs)) from Windows.
+The app uses these names only to show the list on the Settings screen and to check whether your PC is connected to the specified network. It saves only the network names you choose or enter. The app does not use location information.
 
 For the connection used for the internet, the app reads its name and the cost information that Windows has (whether the connection is metered, whether it is near or over the data limit, whether it is roaming, and the data limit and usage that Windows knows) from Windows.
 The app uses this information only to show it on the Monitor screen and in the tray menu, to notify you, and to stop the keep-alive when the data limit is exceeded (if you turn this on in the settings). It doesn't save this information (what the app notified you about is written to the activity log).

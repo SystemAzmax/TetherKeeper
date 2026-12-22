@@ -246,22 +246,37 @@
     <value>操作しないで放置したときの自動スリープを止めます（画面は消えます）。ふたを閉じる、電源ボタンを押すなどの操作でのスリープは防げません。ノート PC ではバッテリーの消費が増えます。</value>
   </data>
   <data name="Settings_AutoControl" xml:space="preserve">
-    <value>指定したネットワークに接続したら開始し、切断したら停止する</value>
+    <value>指定したネットワークのどれかに接続したら開始し、どれにもつながっていなくなったら停止する</value>
   </data>
   <data name="Settings_NetworkName" xml:space="preserve">
-    <value>ネットワーク名</value>
+    <value>対象のネットワーク</value>
   </data>
   <data name="Settings_NetworkNamePlaceholder" xml:space="preserve">
     <value>例: iPhone</value>
   </data>
+  <data name="Settings_NoNetworkNames" xml:space="preserve">
+    <value>まだ追加していません。</value>
+  </data>
+  <data name="Settings_AddNetwork" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="Settings_AddNetworkTip" xml:space="preserve">
+    <value>入力したネットワーク名を一覧に追加します。</value>
+  </data>
+  <data name="Settings_RemoveNetwork" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Settings_RemoveNetworkTip" xml:space="preserve">
+    <value>このネットワークを一覧から削除します。</value>
+  </data>
   <data name="Settings_ChooseNetwork" xml:space="preserve">
-    <value>接続中のネットワークから選ぶ</value>
+    <value>接続中のネットワークから選んで追加</value>
   </data>
   <data name="Settings_RefreshNetworksTip" xml:space="preserve">
     <value>接続中のネットワークの一覧を取り直します。</value>
   </data>
   <data name="Settings_NetworkHint" xml:space="preserve">
-    <value>テザリングにつないだ状態で、一覧から選んでください。Wi-Fi はネットワーク名（SSID）、USB や Bluetooth のテザリングは Windows に表示されるネットワーク名で判定します（大文字と小文字は区別します）。接続が変わってから約 5 秒後に開始・停止します。接続中に自分で停止した場合は、つなぎ直すまで自動では開始しません。</value>
+    <value>テザリングにつないだ状態で、一覧から選んで追加してください。つながっていないネットワークは、名前を入力して「追加」を押します。Wi-Fi と USB のテザリングなど、複数のネットワークを追加できます。Wi-Fi はネットワーク名（SSID）、USB や Bluetooth のテザリングは Windows に表示されるネットワーク名で判定します（大文字と小文字は区別します）。接続が変わってから約 5 秒後に開始・停止します。追加したネットワークの間で切り替わったときは、止めずに続けます。接続中に自分で停止した場合は、つなぎ直すまで自動では開始しません。</value>
   </data>
   <data name="Settings_StartOnLaunch" xml:space="preserve">
     <value>アプリ起動時に自動で開始する</value>

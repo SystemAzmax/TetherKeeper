@@ -651,7 +651,8 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
             FailureThreshold = 0,
             PreventSleepWhileRunning = false,
             AutoControlByNetwork = false,
-            AutoControlNetworkName = string.Empty,
+            AutoControlNetworkNames = NetworkNameList.Empty,
+            LegacyAutoControlNetworkName = null,
         };
 
     private void OnSuspending(object? sender, EventArgs e) => _log.Info(CoreStrings.Worker_Suspending);

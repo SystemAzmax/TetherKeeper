@@ -162,7 +162,37 @@
                 </Grid>
                 <VerticalStackLayout IsVisible="{Binding AutoControlByNetwork}" Spacing="4">
                     <Label Text="{x:Static res:AppStrings.Settings_NetworkName}" Style="{StaticResource FieldLabel}" />
-                    <Entry Text="{Binding AutoControlNetworkName}" Placeholder="{x:Static res:AppStrings.Settings_NetworkNamePlaceholder}" />
+                    <!-- 対象のネットワークの一覧 -->
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding AutoControlNetworkNames}" Spacing="4">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding .}" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                                    <Button Grid.Column="1"
+                                            Text="{x:Static res:AppStrings.Settings_RemoveNetwork}"
+                                            Command="{Binding RemoveNetworkNameCommand, Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, x:DataType=vm:SettingsViewModel}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource InfoButton}"
+                                            ToolTipProperties.Text="{x:Static res:AppStrings.Settings_RemoveNetworkTip}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Label Text="{x:Static res:AppStrings.Settings_NoNetworkNames}"
+                           IsVisible="{Binding HasNoAutoControlNetworkNames}"
+                           Style="{StaticResource Hint}" />
+                    <!-- 名前を入力して追加する -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Entry Text="{Binding NewNetworkName}"
+                               Placeholder="{x:Static res:AppStrings.Settings_NetworkNamePlaceholder}"
+                               ReturnCommand="{Binding AddNetworkNameCommand}" />
+                        <Button Grid.Column="1"
+                                Text="{x:Static res:AppStrings.Settings_AddNetwork}"
+                                Command="{Binding AddNetworkNameCommand}"
+                                Style="{StaticResource InfoButton}"
+                                ToolTipProperties.Text="{x:Static res:AppStrings.Settings_AddNetworkTip}" />
+                    </Grid>
+                    <!-- 接続中のネットワークから選んで追加する -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <Picker Title="{x:Static res:AppStrings.Settings_ChooseNetwork}"
                                 ItemsSource="{Binding ConnectedNetworks}"

@@ -57,11 +57,13 @@ To run it automatically when you start your PC, turn on both "Start the app when
 You can have the app start when you connect to tethering and stop when the connection ends, so it doesn't run on your home Wi-Fi or other networks.
 
 1. Connect your PC to tethering.
-2. On the "Settings" screen, turn on "Start when connected to the specified network and stop when disconnected".
-3. In "Choose from connected networks", choose the tethering network. For Wi-Fi, it appears with your iPhone's name (the network name).
+2. On the "Settings" screen, turn on "Start when connected to any of the specified networks and stop when connected to none of them".
+3. In "Add from connected networks", choose the tethering network. For Wi-Fi, it appears with your iPhone's name (the network name). The network you choose is added to the "Target networks" list.
 4. Select "Save".
 
+- If you switch between Wi-Fi and USB tethering, or use two iPhones, connect to each one, choose it, and add it to the list. To add a network you aren't connected to now, enter its name and select "Add". To take a network off the list, select "Remove".
 - The app starts or stops about 5 seconds after the connection changes.
+- When the connection switches between networks in the list (for example, from Wi-Fi tethering to USB tethering), the app keeps running.
 - When it stops because the connection ended, the app shows a notification (if "Notify when failures continue and when the connection recovers" is on).
 - If you select "Stop" yourself while connected to tethering, the app doesn't start automatically until you reconnect.
 - If you select "Start" yourself on another network, the app doesn't stop automatically.
@@ -130,8 +132,8 @@ After making changes, select "Save". "Restore defaults" restores the default val
 | Consecutive failures before notifying | When the traffic fails this many times in a row, the app shows a notification and adds a red dot to the tray icon. From 1 to 100. The default is 3 |
 | Notify when failures continue and when the connection recovers | When off, the app doesn't show notifications (the red dot still appears on the tray icon). The default is on |
 | Don't sleep while the keep-alive is running | When on, the PC doesn't go to sleep automatically while the keep-alive is running, even if you leave it idle. The default is off (see [After the PC wakes from sleep](#after-the-pc-wakes-from-sleep)) |
-| Start when connected to the specified network and stop when disconnected | When on, the keep-alive starts when you connect to the network in "Network name" and stops when you disconnect. The default is off (see [Run Only While Tethering](#run-only-while-tethering)) |
-| Network name | The name of the network that starts and stops the keep-alive. You can choose it in "Choose from connected networks". Select "Refresh" to update the list |
+| Start when connected to any of the specified networks and stop when connected to none of them | When on, the keep-alive starts when you connect to any network in "Target networks" and stops when you are connected to none of them. The default is off (see [Run Only While Tethering](#run-only-while-tethering)) |
+| Target networks | The list of network names that start and stop the keep-alive. You can add more than one. Choose a network in "Add from connected networks", or enter a name and select "Add". Select "Refresh" to update the list of connected networks. Select "Remove" to take a network off the list |
 | Start automatically when the app starts | When on, the keep-alive starts when the app starts |
 | Start the app when you sign in to Windows | When on, the app starts in the tray when you sign in to Windows |
 
@@ -201,8 +203,8 @@ Check the data limit of the connection in Windows Settings → Network & interne
 
 ### The keep-alive doesn't start when I connect to tethering
 
-- On the Settings screen, check that "Network name" matches the name of the tethering network (uppercase and lowercase letters are distinguished). The surest way is to select "Refresh" while connected to tethering and choose the network again from the list.
-- When you connect with USB or Bluetooth, the network has a different name from Wi-Fi. If you change how you connect, choose the network again.
+- On the Settings screen, check that "Target networks" includes the name of the tethering network (uppercase and lowercase letters are distinguished). The surest way is to select "Refresh" while connected to tethering and add the network from the list.
+- When you connect with USB or Bluetooth, the network has a different name from Wi-Fi. If you change how you connect, connect that way, and then choose the network and add it.
 - While the data limit is reached, the keep-alive doesn't start (see [I can't start the keep-alive](#i-cant-start-the-keep-alive)).
 - If you selected "Stop" yourself while connected to tethering, the app doesn't start automatically until you reconnect.
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace KeepAlive.Core.Models;
 
 /// <summary>
@@ -127,14 +129,24 @@ public sealed record AppSettings
     public bool PreventSleepWhileRunning { get; init; }
 
     /// <summary>
-    /// <see cref="AutoControlNetworkName"/> のネットワークに接続したらキープアライブを開始し、切断したら停止するか (対応 OS のみ)。
+    /// <see cref="AutoControlNetworkNames"/> のどれかのネットワークに接続したらキープアライブを開始し、
+    /// どれにもつながっていなくなったら停止するか (対応 OS のみ)。
     /// </summary>
     public bool AutoControlByNetwork { get; init; }
 
     /// <summary>
     /// 自動で開始・停止するきっかけにするネットワークの名前 (Wi-Fi はネットワーク名 (SSID))。大文字と小文字は区別する。
+    /// Wi-Fi と USB の両方でテザリングする場合などのため、複数を指定できる。
     /// </summary>
-    public string AutoControlNetworkName { get; init; } = string.Empty;
+    public NetworkNameList AutoControlNetworkNames { get; init; } = NetworkNameList.Empty;
+
+    /// <summary>
+    /// 1.1.0 までの設定ファイルの、対象のネットワークの名前 (1 つだけ)。古い設定ファイルを読むためだけに残す。
+    /// <see cref="Normalize"/> で <see cref="AutoControlNetworkNames"/> に移して null にするため、新しく書く設定ファイルには出ない。
+    /// </summary>
+    [JsonPropertyName("AutoControlNetworkName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyAutoControlNetworkName { get; init; }
 
     public TimeSpan Interval => TimeSpan.FromSeconds(IntervalSeconds);
 
@@ -164,7 +176,7 @@ public sealed record AppSettings
             errors.Add(Text.Format(CoreStrings.Settings_FailureThresholdRange, MinFailureThreshold, MaxFailureThreshold));
         if (WeeklyStopEnabled && (WeeklyStopDays & WeeklyDays.Everyday) == WeeklyDays.None)
             errors.Add(CoreStrings.Settings_WeeklyStopDaysRequired);
-        if (AutoControlByNetwork && string.IsNullOrWhiteSpace(AutoControlNetworkName))
+        if (AutoControlByNetwork && AllAutoControlNetworkNames().Count == 0)
             errors.Add(CoreStrings.Settings_NetworkNameRequired);
 
         // 送信先は、使う方式 (通信方式と予備の通信方式) の分だけ確かめる
@@ -237,11 +249,17 @@ public sealed record AppSettings
             WeeklyStopTime = new TimeOnly(WeeklyStopTime.Hour, WeeklyStopTime.Minute),
             WeeklyStopDays = WeeklyStopDays & WeeklyDays.Everyday,
             WeeklyStopEnabled = WeeklyStopEnabled && (WeeklyStopDays & WeeklyDays.Everyday) != WeeklyDays.None,
+            // 古い設定ファイルの名前 (1 つだけ) は一覧に移す。
             // 名前が無いと判定できないため、手編集などで空になっていたら無効にする
-            AutoControlNetworkName = AutoControlNetworkName?.Trim() ?? string.Empty,
-            AutoControlByNetwork = AutoControlByNetwork && !string.IsNullOrWhiteSpace(AutoControlNetworkName),
+            AutoControlNetworkNames = AllAutoControlNetworkNames(),
+            LegacyAutoControlNetworkName = null,
+            AutoControlByNetwork = AutoControlByNetwork && AllAutoControlNetworkNames().Count > 0,
         };
     }
+
+    /// <summary>対象のネットワークの名前に、古い設定ファイルの名前を加えたもの。</summary>
+    private NetworkNameList AllAutoControlNetworkNames() =>
+        (AutoControlNetworkNames ?? NetworkNameList.Empty).Add(LegacyAutoControlNetworkName);
 
     private static bool IsValidHttpUrl(string? url) =>
         Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)

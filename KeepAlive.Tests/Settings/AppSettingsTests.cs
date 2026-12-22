@@ -168,22 +168,57 @@ public class AppSettingsTests
     public void Validate_RequiresNetworkName_WhenAutoControlByNetworkIsOn()
     {
         Assert.Contains(
-            new AppSettings { AutoControlByNetwork = true, AutoControlNetworkName = " " }.Validate(),
-            e => e.Contains("ネットワークを選んで"));
-        Assert.Empty(new AppSettings { AutoControlByNetwork = true, AutoControlNetworkName = "iPhone" }.Validate());
-        Assert.Empty(new AppSettings { AutoControlByNetwork = false, AutoControlNetworkName = "" }.Validate());
+            new AppSettings { AutoControlByNetwork = true, AutoControlNetworkNames = NetworkNameList.Of(" ") }.Validate(),
+            e => e.Contains("1 つ以上追加して"));
+        Assert.Empty(new AppSettings { AutoControlByNetwork = true, AutoControlNetworkNames = NetworkNameList.Of("iPhone") }.Validate());
+        Assert.Empty(new AppSettings { AutoControlByNetwork = false }.Validate());
+
+        // 古い設定ファイルの名前だけでもよい
+        Assert.Empty(new AppSettings { AutoControlByNetwork = true, LegacyAutoControlNetworkName = "iPhone" }.Validate());
     }
 
     [Fact]
-    public void Normalize_TrimsNetworkName_AndDisablesAutoControlWithoutName()
+    public void Normalize_DisablesAutoControlWithoutName()
     {
-        var trimmed = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkName = " iPhone " }.Normalize();
-        Assert.Equal("iPhone", trimmed.AutoControlNetworkName);
-        Assert.True(trimmed.AutoControlByNetwork);
-
-        var empty = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkName = "" }.Normalize();
+        var empty = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkNames = NetworkNameList.Empty }.Normalize();
         Assert.False(empty.AutoControlByNetwork);
         Assert.Empty(empty.Validate());
+
+        var withName = new AppSettings { AutoControlByNetwork = true, AutoControlNetworkNames = NetworkNameList.Of("iPhone") }.Normalize();
+        Assert.True(withName.AutoControlByNetwork);
+    }
+
+    [Fact]
+    public void Normalize_MovesLegacyNetworkName_IntoList()
+    {
+        var normalized = new AppSettings { AutoControlByNetwork = true, LegacyAutoControlNetworkName = " iPhone " }.Normalize();
+
+        Assert.Equal(["iPhone"], normalized.AutoControlNetworkNames);
+        Assert.Null(normalized.LegacyAutoControlNetworkName);
+        Assert.True(normalized.AutoControlByNetwork);
+
+        // 一覧にすでにあれば、重ねない。空なら何も足さない
+        Assert.Equal(
+            ["iPhone", "Android"],
+            new AppSettings
+            {
+                AutoControlNetworkNames = NetworkNameList.Of("iPhone", "Android"),
+                LegacyAutoControlNetworkName = "iPhone",
+            }.Normalize().AutoControlNetworkNames);
+        Assert.Empty(new AppSettings { LegacyAutoControlNetworkName = "" }.Normalize().AutoControlNetworkNames);
+    }
+
+    [Fact]
+    public void Equality_ComparesNetworkNamesByContent()
+    {
+        // 設定の変更の判定 (変わっていなければ通知しない) が、一覧の中身で行われること
+        var a = new AppSettings { AutoControlNetworkNames = NetworkNameList.Of("iPhone", "Android") };
+        var b = new AppSettings { AutoControlNetworkNames = NetworkNameList.Create(["iPhone", "Android"]) };
+        var c = new AppSettings { AutoControlNetworkNames = NetworkNameList.Of("Android", "iPhone") };
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a, c);
     }
 
     [Fact]

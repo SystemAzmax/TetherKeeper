@@ -246,22 +246,37 @@
     <value>Prevents automatic sleep when the PC is left idle (the screen still turns off). It can&apos;t prevent sleep from closing the lid, pressing the power button, and so on. Laptops use more battery.</value>
   </data>
   <data name="Settings_AutoControl" xml:space="preserve">
-    <value>Start when connected to the specified network and stop when disconnected</value>
+    <value>Start when connected to any of the specified networks and stop when connected to none of them</value>
   </data>
   <data name="Settings_NetworkName" xml:space="preserve">
-    <value>Network name</value>
+    <value>Target networks</value>
   </data>
   <data name="Settings_NetworkNamePlaceholder" xml:space="preserve">
     <value>e.g. iPhone</value>
   </data>
+  <data name="Settings_NoNetworkNames" xml:space="preserve">
+    <value>No networks added yet.</value>
+  </data>
+  <data name="Settings_AddNetwork" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Settings_AddNetworkTip" xml:space="preserve">
+    <value>Adds the network name you entered to the list.</value>
+  </data>
+  <data name="Settings_RemoveNetwork" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Settings_RemoveNetworkTip" xml:space="preserve">
+    <value>Removes this network from the list.</value>
+  </data>
   <data name="Settings_ChooseNetwork" xml:space="preserve">
-    <value>Choose from connected networks</value>
+    <value>Add from connected networks</value>
   </data>
   <data name="Settings_RefreshNetworksTip" xml:space="preserve">
     <value>Gets the list of connected networks again.</value>
   </data>
   <data name="Settings_NetworkHint" xml:space="preserve">
-    <value>Connect to tethering, and then choose it from the list. Wi-Fi is matched by its network name (SSID), and USB or Bluetooth tethering by the network name shown in Windows (uppercase and lowercase letters are distinguished). The app starts or stops about 5 seconds after the connection changes. If you stop it yourself while connected, it doesn&apos;t start automatically until you reconnect.</value>
+    <value>Connect to tethering, and then choose it from the list to add it. For a network you aren&apos;t connected to, enter its name and select Add. You can add more than one network, such as Wi-Fi and USB tethering. Wi-Fi is matched by its network name (SSID), and USB or Bluetooth tethering by the network name shown in Windows (uppercase and lowercase letters are distinguished). The app starts or stops about 5 seconds after the connection changes. If the connection switches between the networks you added, the app keeps running. If you stop it yourself while connected, it doesn&apos;t start automatically until you reconnect.</value>
   </data>
   <data name="Settings_StartOnLaunch" xml:space="preserve">
     <value>Start automatically when the app starts</value>

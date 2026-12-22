@@ -33,7 +33,7 @@
     <value>Choose at least one day for the weekly auto stop.</value>
   </data>
   <data name="Settings_NetworkNameRequired" xml:space="preserve">
-    <value>Choose the network that starts and stops the keep-alive.</value>
+    <value>Add at least one network that starts and stops the keep-alive.</value>
   </data>
   <data name="Settings_InvalidFallback" xml:space="preserve">
     <value>The fallback method is not valid.</value>
@@ -285,6 +285,9 @@
     <value>Connection &quot;{0}&quot;: {1}{2}</value>
   </data>
   <data name="Cost_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
     <value>, </value>
   </data>
   <data name="Cost_Metered" xml:space="preserve">

@@ -33,7 +33,7 @@
     <value>毎週の自動停止の曜日を 1 つ以上選んでください。</value>
   </data>
   <data name="Settings_NetworkNameRequired" xml:space="preserve">
-    <value>自動で開始・停止するネットワークを選んでください。</value>
+    <value>自動で開始・停止するネットワークを 1 つ以上追加してください。</value>
   </data>
   <data name="Settings_InvalidFallback" xml:space="preserve">
     <value>予備の通信方式が不正です。</value>
@@ -286,6 +286,9 @@
   </data>
   <data name="Cost_Separator" xml:space="preserve">
     <value>・</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>、</value>
   </data>
   <data name="Cost_Metered" xml:space="preserve">
     <value>従量制課金</value>

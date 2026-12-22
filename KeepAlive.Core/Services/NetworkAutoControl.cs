@@ -5,10 +5,11 @@ using KeepAlive.Core.Models;
 namespace KeepAlive.Core.Services;
 
 /// <summary>
-/// 指定したネットワーク (<see cref="AppSettings.AutoControlNetworkName"/>) に接続したらキープアライブを開始し、
-/// 切断したら停止する (<see cref="AppSettings.AutoControlByNetwork"/> がオンのとき)。
+/// 指定したネットワーク (<see cref="AppSettings.AutoControlNetworkNames"/> のどれか) に接続したらキープアライブを開始し、
+/// どれにもつながっていなくなったら停止する (<see cref="AppSettings.AutoControlByNetwork"/> がオンのとき)。
 /// </summary>
 /// <remarks>
+/// 指定したネットワークの間で切り替わった場合 (Wi-Fi のテザリングから USB のテザリングへ、など) は、続けて動かす。
 /// 接続の「変化」で動く。そのため、接続中に利用者が自分で停止した場合は、つなぎ直すまで自動では開始しない。
 /// また、指定したネットワーク以外で利用者が自分で開始した場合も、止めない。
 /// 接続の変化の通知は 1 回で何度も来るうえ、Wi-Fi は一瞬切れてすぐつながり直すことがあるため、
@@ -31,6 +32,9 @@ public sealed class NetworkAutoControl : IDisposable
 
     /// <summary>前回の判定で、指定したネットワークにつながっていたか。null はまだ判定していない (または設定が変わった)。</summary>
     private bool? _wasConnected;
+
+    /// <summary>前回の判定でつながっていた、指定したネットワークの名前 (停止したときのログと通知に使う)。</summary>
+    private string? _connectedName;
 
     private AppSettings _lastSettings;
 
@@ -58,7 +62,8 @@ public sealed class NetworkAutoControl : IDisposable
     public bool IsSupported => _monitor.IsSupported;
 
     /// <summary>
-    /// 指定したネットワークから切断したため、キープアライブを停止した。引数はネットワークの名前。
+    /// 指定したネットワークのどれにもつながっていなくなったため、キープアライブを停止した。
+    /// 引数は、最後につながっていたネットワークの名前。
     /// どのスレッドから発火するかは決まっていない。
     /// </summary>
     public event EventHandler<string>? StoppedByDisconnection;
@@ -118,7 +123,7 @@ public sealed class NetworkAutoControl : IDisposable
             if (!_activated || _disposed)
                 return;
             if (previous.AutoControlByNetwork == settings.AutoControlByNetwork
-                && previous.AutoControlNetworkName == settings.AutoControlNetworkName)
+                && previous.AutoControlNetworkNames == settings.AutoControlNetworkNames)
                 return;
 
             // 対象が変わったら、前回の判定は使えない。オンにしたときに接続中なら、すぐに開始する
@@ -141,16 +146,22 @@ public sealed class NetworkAutoControl : IDisposable
                 return;
             }
 
-            var name = settings.AutoControlNetworkName;
-            var isConnected = _monitor.GetConnectedNetworks().Any(n => string.Equals(n.Name, name, StringComparison.Ordinal));
+            // 複数につながっているときは、設定の一覧で先にあるほうの名前を使う
+            var targets = settings.AutoControlNetworkNames;
+            var connectedNames = _monitor.GetConnectedNetworks().Select(n => n.Name).ToHashSet(StringComparer.Ordinal);
+            var name = targets.FirstOrDefault(connectedNames.Contains);
+            var isConnected = name is not null;
 
             bool? wasConnected;
+            string? previousName;
             lock (_gate)
             {
                 if (_disposed)
                     return;
                 wasConnected = _wasConnected;
+                previousName = _connectedName;
                 _wasConnected = isConnected;
+                _connectedName = name;
             }
 
             if (isConnected && wasConnected != true)
@@ -163,9 +174,10 @@ public sealed class NetworkAutoControl : IDisposable
             }
             else if (!isConnected && wasConnected == true && _worker.IsRunning)
             {
-                _log.Info(Text.Format(CoreStrings.NetworkControl_Stopping, name));
+                var stoppedName = previousName ?? string.Empty;
+                _log.Info(Text.Format(CoreStrings.NetworkControl_Stopping, stoppedName));
                 await _worker.StopAsync().ConfigureAwait(false);
-                StoppedByDisconnection?.Invoke(this, name);
+                StoppedByDisconnection?.Invoke(this, stoppedName);
             }
         }
         catch (Exception ex)

@@ -21,7 +21,7 @@ The app's screens are in English or Japanese. By default they follow the Windows
 - "Run now" button
 - When the PC wakes from sleep, runs again after 5 seconds
 - Optionally prevents automatic sleep while the keep-alive is running (off by default. The screen still turns off)
-- Optionally starts when you connect to a specified network (such as your iPhone's tethering) and stops when you disconnect (off by default)
+- Optionally starts when you connect to a specified network (such as your iPhone's tethering) and stops when you disconnect. You can specify more than one network, such as Wi-Fi and USB tethering (off by default)
 - Automatic stop at a specified date and time (choose the date and time on the "Monitor" screen and select "Schedule", or select "In 1 hour" / "In 2 hours". The schedule is cleared automatically after it stops)
 - Automatic stop at a set time on the days of the week you choose, and an option to exit the app when it stops automatically
 - Automatic stop at a data limit (set the limit in MB on the Settings screen. The app adds up the data used while the keep-alive is running until you select "Reset" on the Monitor screen, and stops when it reaches the limit. You can't start while the limit is reached)

@@ -169,22 +169,49 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool AutoControlByNetwork { get; set; }
 
-    /// <summary>自動で開始・停止するネットワークの名前。一覧から選ぶほか、つながっていないネットワークの名前を入力することもできる。</summary>
+    /// <summary>自動で開始・停止するネットワークの名前の一覧。</summary>
     [ObservableProperty]
-    public partial string AutoControlNetworkName { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasNoAutoControlNetworkNames))]
+    public partial NetworkNameList AutoControlNetworkNames { get; set; } = NetworkNameList.Empty;
+
+    /// <summary>一覧が空か (「まだ追加していません」を出す)。</summary>
+    public bool HasNoAutoControlNetworkNames => AutoControlNetworkNames.Count == 0;
+
+    /// <summary>一覧に追加するネットワークの名前 (入力中)。つながっていないネットワークの名前も入力できる。</summary>
+    [ObservableProperty]
+    public partial string NewNetworkName { get; set; } = string.Empty;
+
+    /// <summary>入力した名前を一覧に追加する。</summary>
+    [RelayCommand]
+    private void AddNetworkName()
+    {
+        AutoControlNetworkNames = AutoControlNetworkNames.Add(NewNetworkName);
+        NewNetworkName = string.Empty;
+    }
+
+    /// <summary>名前を一覧から削除する。</summary>
+    [RelayCommand]
+    private void RemoveNetworkName(string? name) => AutoControlNetworkNames = AutoControlNetworkNames.Remove(name);
 
     /// <summary>今つながっているネットワークの一覧 (名前の選択肢)。</summary>
     [ObservableProperty]
     public partial IReadOnlyList<ConnectedNetwork> ConnectedNetworks { get; set; } = [];
 
-    /// <summary>一覧で選んだネットワーク。選ぶと、その名前を <see cref="AutoControlNetworkName"/> に入れる。</summary>
+    /// <summary>
+    /// 接続中のネットワークの一覧で選んだもの。選ぶと、その名前を <see cref="AutoControlNetworkNames"/> に追加し、
+    /// 続けて別のネットワーク (または同じもの) を選べるように、選択を外す。
+    /// </summary>
     [ObservableProperty]
     public partial ConnectedNetwork? SelectedConnectedNetwork { get; set; }
 
     partial void OnSelectedConnectedNetworkChanged(ConnectedNetwork? value)
     {
-        if (value is not null)
-            AutoControlNetworkName = value.Name;
+        if (value is null)
+            return;
+
+        AutoControlNetworkNames = AutoControlNetworkNames.Add(value.Name);
+        // 選択の変更の通知の中で選択を変えると Picker が正しく動かないことがあるため、あとで外す
+        MainThread.BeginInvokeOnMainThread(() => SelectedConnectedNetwork = null);
     }
 
     [ObservableProperty]
@@ -384,7 +411,8 @@ public partial class SettingsViewModel : ObservableObject
             .Aggregate(WeeklyDays.None, (days, d) => days | d.Day.ToWeeklyDays());
         var exitAppOnAutoStop = ExitAppOnAutoStop;
         var autoControlByNetwork = AutoControlByNetwork;
-        var autoControlNetworkName = AutoControlNetworkName.Trim();
+        // 入力したまま「追加」を押していない名前も、追加して保存する
+        var autoControlNetworkNames = AutoControlNetworkNames.Add(NewNetworkName);
         var startOnLaunch = StartOnLaunch;
         var launchAtLogin = LaunchAtLogin;
         var errors = await _settings.UpdateAsync(current => current with
@@ -408,7 +436,7 @@ public partial class SettingsViewModel : ObservableObject
             WeeklyStopDays = weeklyStopDays,
             ExitAppOnAutoStop = exitAppOnAutoStop,
             AutoControlByNetwork = autoControlByNetwork,
-            AutoControlNetworkName = autoControlNetworkName,
+            AutoControlNetworkNames = autoControlNetworkNames,
             StartOnLaunch = startOnLaunch,
             LaunchAtLogin = launchAtLogin,
         });
@@ -462,7 +490,8 @@ public partial class SettingsViewModel : ObservableObject
             day.IsSelected = settings.WeeklyStopDays.HasFlag(day.Day.ToWeeklyDays());
         ExitAppOnAutoStop = settings.ExitAppOnAutoStop;
         AutoControlByNetwork = settings.AutoControlByNetwork;
-        AutoControlNetworkName = settings.AutoControlNetworkName;
+        AutoControlNetworkNames = settings.AutoControlNetworkNames;
+        NewNetworkName = string.Empty;
         StartOnLaunch = settings.StartOnLaunch;
         // LaunchAtLogin は OS 側の実際の状態を正とするため RefreshLaunchAtLoginAsync で別途取得する
     }
