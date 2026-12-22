@@ -273,6 +273,27 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ConnectionCostAndNetworkSettingsChange_DoesNotExecute()
+    {
+        _worker.Start();
+        await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
+
+        // 接続の課金の状態と、自動で開始・停止するネットワークの設定は通信に関わらないため、変えても通信し直さない
+        await _settings.SaveAsync(_settings.Current with
+        {
+            StopOnWindowsDataLimit = true,
+            NotifyOnConnectionCost = false,
+            AutoControlByNetwork = true,
+            AutoControlNetworkNames = NetworkNameList.Of("iPhone", "iPhone USB"),
+        });
+        await _settings.SaveAsync(_settings.Current with { AutoControlNetworkNames = NetworkNameList.Of("Android") });
+        await Task.Delay(100);
+
+        Assert.Equal(1, _ping.ExecutionCount);
+        Assert.DoesNotContain(_log.GetEntries(), e => e.Message.Contains("設定変更を反映します"));
+    }
+
+    [Fact]
     public async Task PreventSleep_IsEnabledOnlyWhileRunning()
     {
         await _settings.SaveAsync(_settings.Current with { PreventSleepWhileRunning = true });

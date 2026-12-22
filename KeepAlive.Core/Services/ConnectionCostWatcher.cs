@@ -17,7 +17,13 @@ namespace KeepAlive.Core.Services;
 /// <para>
 /// 同じ状態は、1 回の動作 (開始から停止まで) の間に 1 回だけ知らせる。状態が消えてからまた付いたときと、次に開始したときは、また知らせる。
 /// 上限を超えて停止したときは、停止したことを必ず知らせる (開始してもすぐに止まる理由が分かるように)。
-/// 通知を出すかどうか (<see cref="AppSettings.NotifyOnConnectionCost"/>) は、通知を出す側で決める。
+/// 通知を出すかどうか (<see cref="AppSettings.NotifyOnConnectionCost"/>) は、通知を出す側で決める
+/// (停止したことの通知は、この設定にかかわらず出す)。
+/// </para>
+/// <para>
+/// 開始したときは、最後に取得した状態 (<see cref="Current"/>) で上限を超えていれば、その場で止める。
+/// Worker は開始の通知 (<see cref="IKeepAliveWorker.StateChanged"/>) を出し終えてから通信を始めるため、通信は 1 回も出ない。
+/// 状態の取得 (OS の API) は、呼び出し元のスレッド (UI スレッドのことがある) を止めないよう、スレッドプールで行う。
 /// </para>
 /// </remarks>
 public sealed class ConnectionCostWatcher : IDisposable
@@ -132,13 +138,33 @@ public sealed class ConnectionCostWatcher : IDisposable
 
     private void OnWorkerStateChanged(object? sender, EventArgs e)
     {
+        var isRunning = _worker.IsRunning;
+        ConnectionCost? current;
         lock (_gate)
         {
             if (!_activated || _disposed)
                 return;
+
+            if (!isRunning)
+            {
+                // 停止したら、その場で知らせた状態を忘れる (次に開始したときに、また知らせる)。
+                // 取り直しの順番待ちの間に開始し直されても、前の動作で知らせた状態が残らないようにする
+                _alerted = ConnectionCostWarnings.None;
+                _alertedNetwork = null;
+                return;
+            }
+
+            current = _current;
         }
 
-        // 開始したときは、すでに付いている状態 (ローミング中など) を知らせ、上限を超えていれば止める
+        // 上限を超えていると分かっていれば、通信を始める前に止める
+        if (current is not null && ShouldStop(current))
+        {
+            _ = StopForDataLimitAsync(current);
+            return;
+        }
+
+        // すでに付いている状態 (ローミング中など) を知らせ、上限を超えていれば止める
         _ = RefreshAsync();
     }
 
@@ -171,7 +197,8 @@ public sealed class ConnectionCostWatcher : IDisposable
             ConnectionCost? cost;
             try
             {
-                cost = _monitor.GetInternetConnectionCost();
+                // 呼び出し元が UI スレッドでも止めないよう、OS の API はスレッドプールで呼ぶ
+                cost = await Task.Run(_monitor.GetInternetConnectionCost).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -209,7 +236,7 @@ public sealed class ConnectionCostWatcher : IDisposable
                 _alerted = cost.Warnings;
             }
 
-            var stop = _settings.Current.StopOnWindowsDataLimit && cost.Warnings.HasFlag(ConnectionCostWarnings.OverDataLimit);
+            var stop = ShouldStop(cost);
             if (stop)
             {
                 _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
@@ -236,6 +263,26 @@ public sealed class ConnectionCostWatcher : IDisposable
         finally
         {
             _refreshing.Release();
+        }
+    }
+
+    private bool ShouldStop(ConnectionCost cost) =>
+        _settings.Current.StopOnWindowsDataLimit && cost.Warnings.HasFlag(ConnectionCostWarnings.OverDataLimit);
+
+    /// <summary>上限を超えているため停止し、停止したことを知らせる (開始した直後に、最後に取得した状態で止めるとき)。</summary>
+    private async Task StopForDataLimitAsync(ConnectionCost cost)
+    {
+        try
+        {
+            _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
+            // 取り消しまでは同期に行われるため、Worker が通信を始める前に止まる
+            var stopping = _worker.StopAsync();
+            Raise(AlertRaised, new ConnectionCostAlert(ConnectionCostWarnings.OverDataLimit, cost.NetworkName, Stopped: true));
+            await stopping.ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(Text.Format(CoreStrings.CostWatch_Failed, ex.GetType().Name, ex.Message));
         }
     }
 

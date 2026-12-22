@@ -296,6 +296,9 @@
   <data name="Cost_NotMetered" xml:space="preserve">
     <value>not metered</value>
   </data>
+  <data name="Cost_MeteredUnknown" xml:space="preserve">
+    <value>cost type unknown</value>
+  </data>
   <data name="Cost_ApproachingDataLimit" xml:space="preserve">
     <value>near the data limit</value>
   </data>

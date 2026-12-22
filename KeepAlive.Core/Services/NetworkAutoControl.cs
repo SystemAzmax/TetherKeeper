@@ -126,8 +126,15 @@ public sealed class NetworkAutoControl : IDisposable
                 && previous.AutoControlNetworkNames == settings.AutoControlNetworkNames)
                 return;
 
-            // 対象が変わったら、前回の判定は使えない。オンにしたときに接続中なら、すぐに開始する
-            _wasConnected = null;
+            // オンにしたときは、前回の判定を忘れ、接続中ならすぐに開始する。
+            // 一覧だけが変わったときは、今つながっている対象が一覧に残っていれば、前回の判定を保つ
+            // (接続中に自分で止めたあと、関係のないネットワークを足しただけで開始し直さないため)。
+            // 今つながっている対象を一覧から外したときは、前回の判定を忘れる
+            // (前の対象からの「切断」とはみなさず止めない。新しい一覧の対象につながっていれば開始する)
+            var enabledChanged = previous.AutoControlByNetwork != settings.AutoControlByNetwork;
+            var connectedTargetRemoved = _wasConnected == true && !settings.AutoControlNetworkNames.Contains(_connectedName);
+            if (enabledChanged || connectedTargetRemoved)
+                _wasConnected = null;
         }
 
         _ = EvaluateAsync();

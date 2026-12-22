@@ -216,7 +216,7 @@
     <value>Notify when near or over the data limit, and when roaming</value>
   </data>
   <data name="Settings_WindowsDataLimitHint" xml:space="preserve">
-    <value>Uses the data limit and roaming information that Windows has for the connection used for the internet. For connections whose limit Windows doesn&apos;t know, the app doesn&apos;t stop or notify you. You can check the current state under &quot;Data usage&quot; on the Monitor screen.</value>
+    <value>Uses the data limit and roaming information that Windows has for the connection used for the internet. For connections whose limit Windows doesn&apos;t know, the app doesn&apos;t stop or notify you about the data limit. If the app stops because the data limit is exceeded, it tells you even when notifications are off. You can check the current state under &quot;Data usage&quot; on the Monitor screen.</value>
   </data>
   <data name="Settings_WeeklyStop" xml:space="preserve">
     <value>Stop at a set time every week</value>

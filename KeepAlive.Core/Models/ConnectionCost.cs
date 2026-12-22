@@ -20,7 +20,7 @@ public enum ConnectionCostWarnings
 /// Windows がインターネットに使っている接続の、課金の状態 (Windows が接続について持っている情報)。
 /// </summary>
 /// <param name="NetworkName">接続のネットワークの名前。</param>
-/// <param name="IsMetered">従量制課金の接続か (データの量に上限や料金がある接続)。</param>
+/// <param name="IsMetered">従量制課金の接続か (データの量に上限や料金がある接続)。Windows が課金の種類を知らなければ null。</param>
 /// <param name="ApproachingDataLimit">Windows が、データの上限に近いと判断しているか。</param>
 /// <param name="OverDataLimit">Windows が、データの上限を超えたと判断しているか。</param>
 /// <param name="Roaming">ローミング中か。</param>
@@ -28,7 +28,7 @@ public enum ConnectionCostWarnings
 /// <param name="MegabytesUsed">上限に対して使った量 (MB)。分からなければ null。</param>
 public sealed record ConnectionCost(
     string NetworkName,
-    bool IsMetered,
+    bool? IsMetered,
     bool ApproachingDataLimit,
     bool OverDataLimit,
     bool Roaming,
@@ -54,7 +54,16 @@ public sealed record ConnectionCost(
     /// </summary>
     public string Describe()
     {
-        var states = new List<string> { IsMetered ? CoreStrings.Cost_Metered : CoreStrings.Cost_NotMetered };
+        var states = new List<string>
+        {
+            IsMetered switch
+            {
+                true => CoreStrings.Cost_Metered,
+                false => CoreStrings.Cost_NotMetered,
+                // 分からないのに「従量制課金ではない」と出すと、上限が無いと思い込むおそれがあるため、分けて出す
+                null => CoreStrings.Cost_MeteredUnknown,
+            },
+        };
         if (Warnings.HasFlag(ConnectionCostWarnings.OverDataLimit))
             states.Add(CoreStrings.Cost_OverDataLimit);
         if (Warnings.HasFlag(ConnectionCostWarnings.ApproachingDataLimit))

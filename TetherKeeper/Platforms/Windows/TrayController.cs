@@ -285,10 +285,13 @@ internal sealed class TrayController
             BalloonIcon.Warning);
     }
 
-    /// <summary>接続がデータの上限に近づいた・超えた・ローミング中であることを知らせる。</summary>
+    /// <summary>
+    /// 接続がデータの上限に近づいた・超えた・ローミング中であることを知らせる。
+    /// 上限を超えて停止したことは、通知の設定にかかわらず知らせる (開始してもすぐに止まる理由が分かるように)。
+    /// </summary>
     private void OnConnectionCostAlert(ConnectionCostAlert alert)
     {
-        if (!_settings.Current.NotifyOnConnectionCost)
+        if (!alert.Stopped && !_settings.Current.NotifyOnConnectionCost)
             return;
 
         _notifyIcon.ShowBalloon(alert.Title, alert.Message, BalloonIcon.Warning);

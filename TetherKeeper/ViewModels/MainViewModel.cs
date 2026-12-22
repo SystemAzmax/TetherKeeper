@@ -189,14 +189,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         await _dataUsage.LoadAsync();
         RefreshAll();
 
+        // 接続の課金の状態 (データの上限、ローミング) を取得し、以降は変化を見る。
+        // 開始より先に取得しておき、Windows がデータの上限を超えたと判断していれば、通信を始める前に止める
+        await _connectionCost.ActivateAsync();
+
         if (settings.StartOnLaunch)
             _worker.Start();
 
         // 指定したネットワークにつながっていれば開始し、以降は接続の変化に合わせて開始・停止する
         await _networkAutoControl.ActivateAsync();
-
-        // 接続の課金の状態 (データの上限、ローミング) を取得し、以降は変化を見る
-        await _connectionCost.ActivateAsync();
     }
 
     /// <summary>次回実行までのカウントダウン表示を更新する (UI タイマーから毎秒呼ぶ)。</summary>

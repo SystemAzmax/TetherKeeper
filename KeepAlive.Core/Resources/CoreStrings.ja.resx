@@ -296,6 +296,9 @@
   <data name="Cost_NotMetered" xml:space="preserve">
     <value>従量制課金ではない</value>
   </data>
+  <data name="Cost_MeteredUnknown" xml:space="preserve">
+    <value>課金の種類は不明</value>
+  </data>
   <data name="Cost_ApproachingDataLimit" xml:space="preserve">
     <value>データの上限に近い</value>
   </data>

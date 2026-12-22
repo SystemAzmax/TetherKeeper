@@ -216,7 +216,7 @@
     <value>データの上限に近いとき・超えたとき・ローミング中に通知する</value>
   </data>
   <data name="Settings_WindowsDataLimitHint" xml:space="preserve">
-    <value>インターネットに使っている接続について、Windows が持っているデータの上限とローミングの情報を使います。Windows が上限を知らない接続では、停止も通知もしません。今の状態は、モニター画面の「通信量」の欄で確かめられます。</value>
+    <value>インターネットに使っている接続について、Windows が持っているデータの上限とローミングの情報を使います。Windows が上限を知らない接続では、上限による停止と通知はしません。上限を超えて停止したことは、通知をオフにしていても知らせます。今の状態は、モニター画面の「通信量」の欄で確かめられます。</value>
   </data>
   <data name="Settings_WeeklyStop" xml:space="preserve">
     <value>毎週決まった時刻に停止する</value>

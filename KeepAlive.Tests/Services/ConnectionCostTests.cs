@@ -54,6 +54,15 @@ public sealed class ConnectionCostTests
     }
 
     [Fact]
+    public void Describe_UnknownCostType_IsNotShownAsNotMetered()
+    {
+        // Windows が課金の種類を知らないときは、「従量制課金ではない」と出さない
+        var cost = new ConnectionCost("iPhone", IsMetered: null, false, false, Roaming: true);
+
+        Assert.Equal("接続「iPhone」: 課金の種類は不明・ローミング中", DescribeInJapan(cost));
+    }
+
+    [Fact]
     public void Describe_ListsStatesAndPlanUsage()
     {
         var cost = new ConnectionCost("iPhone", true, ApproachingDataLimit: true, OverDataLimit: false, Roaming: true, 1000, 900);

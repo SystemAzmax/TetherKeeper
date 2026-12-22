@@ -266,6 +266,36 @@ public sealed class NetworkAutoControlTests : IDisposable
     }
 
     [Fact]
+    public async Task ManualStopWhileConnected_AddingOtherTarget_DoesNotRestart()
+    {
+        _monitor.SetConnected(Tethering);
+        await _control.ActivateAsync();
+        await _worker.StopAsync();
+
+        // つながっている対象が一覧に残っていれば、関係のないネットワークを足しても開始し直さない
+        await _settings.SaveAsync(_settings.Current with
+        {
+            AutoControlNetworkNames = _settings.Current.AutoControlNetworkNames.Add("Android"),
+        });
+        await Task.Delay(100);
+
+        Assert.Equal(1, _worker.StartCount);
+    }
+
+    [Fact]
+    public async Task RemovingConnectedTarget_ThenConnectedToNewTarget_Starts()
+    {
+        _monitor.SetConnected(Tethering, "Android");
+        await _control.ActivateAsync();
+        await _worker.StopAsync();
+
+        // つながっている対象を外して、つながっている別のネットワークを対象にしたら、新しい対象として開始する
+        await _settings.SaveAsync(_settings.Current with { AutoControlNetworkNames = NetworkNameList.Of("Android") });
+
+        await TestHelpers.WaitUntilAsync(() => _worker.StartCount == 2);
+    }
+
+    [Fact]
     public async Task MonitorFailure_IsLogged_AndDoesNotThrow()
     {
         var control = new NetworkAutoControl(

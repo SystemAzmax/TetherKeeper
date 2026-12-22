@@ -18,7 +18,7 @@ Partner Center で申請するときに入れる内容です。
 ## 6.3 年齢区分（Age ratings）
 
 ゲームでも SNS でもない道具のアプリとして答えます。暴力の表現、ユーザー同士のやり取り、アプリ内の購入、位置情報の共有は、すべて「いいえ」です。
-（接続中のネットワーク名を読み取りますが、PC の外には送らず、位置情報も使いません）
+（接続中のネットワーク名と、インターネットに使っている接続の課金の状態を読み取りますが、PC の外には送らず、位置情報も使いません）
 
 ## 6.5 ストア登録情報（Store listings）
 
@@ -35,7 +35,7 @@ Partner Center で申請するときに入れる内容です。
 
 一定の間隔で小さな通信を送り、接続を保ちます。通信方式は、通信量が最小の Ping (ICMP) のほか、HTTP HEAD、TCP 接続から選べます。タスクトレイに常駐し、Windows へのサインイン時に起動することもできます。
 
-通信の失敗が続いたときは通知で知らせ、トレイのアイコンに赤い印を付けます。テザリングのネットワークにつないだときだけ動かす、決まった時刻や通信量の上限で止める、動作中はスリープしない、といった使い方もできます。
+通信の失敗が続いたときは通知で知らせ、トレイのアイコンに赤い印を付けます。テザリングのネットワーク（Wi-Fi と USB など、複数を指定できます）につないだときだけ動かす、決まった時刻や通信量の上限で止める、動作中はスリープしない、といった使い方もできます。Windows が接続のデータの上限に近い・超えた、ローミング中と判断したときは、通知で知らせ、止めることもできます。
 
 本アプリは個人情報を収集せず、広告もありません。切断を完全に防げることは保証できません。
 ```
@@ -46,7 +46,8 @@ Partner Center で申請するときに入れる内容です。
 一定の間隔で小さな通信を送り、アイドル切断を起きにくくする
 Ping (ICMP)、HTTP HEAD、TCP 接続の 3 つの通信方式と、失敗したときの予備の通信方式
 通信の失敗が続いたときと、復旧したときの通知
-指定したネットワーク（テザリングなど）に接続したら開始し、切断したら停止
+指定したネットワーク（テザリングなど、複数を指定できる）に接続したら開始し、どれにもつながっていなくなったら停止
+Windows が判断したデータの上限・ローミングの表示と通知、上限を超えたときの停止（オプション）
 日時の予約、毎週の決まった時刻、通信量の上限での自動停止
 動作中のスリープの抑止（オプション）
 時間帯ごとの失敗回数の集計と CSV の書き出し
@@ -67,7 +68,7 @@ TetherKeeper helps prevent idle disconnections on iPhone Personal Hotspot (tethe
 
 The app sends a small amount of traffic at regular intervals to keep the connection alive. Choose Ping (ICMP), which uses the least data, HTTP HEAD, or TCP Connect. It runs in the notification area and can start when you sign in to Windows.
 
-When failures continue, the app notifies you and shows a red dot on the tray icon. You can also run it only while connected to your tethering network, stop it at a set time or when a data limit is reached, and keep the PC from sleeping while it runs.
+When failures continue, the app notifies you and shows a red dot on the tray icon. You can also run it only while connected to your tethering networks (you can specify more than one, such as Wi-Fi and USB), stop it at a set time or when a data limit is reached, and keep the PC from sleeping while it runs. When Windows reports that the connection is near or over its data limit, or roaming, the app notifies you and can stop.
 
 The app does not collect personal information and has no ads. It cannot guarantee that the connection never drops.
 ```
@@ -78,7 +79,8 @@ The app does not collect personal information and has no ads. It cannot guarante
 Sends a small amount of traffic at regular intervals to prevent idle disconnections
 Three methods (Ping, HTTP HEAD, and TCP Connect), plus a fallback method used when a run fails
 Notifications when failures continue and when the connection recovers
-Starts when you connect to a specified network (such as tethering) and stops when you disconnect
+Starts when you connect to any of the specified networks (such as tethering) and stops when you are connected to none of them
+Shows and notifies you of the data limit and roaming status that Windows reports, with an optional stop when the limit is exceeded
 Automatic stop at a scheduled time, at a set time every week, or at a data limit
 Optional prevention of automatic sleep while running
 Failures counted by time of day, with export to CSV
@@ -113,5 +115,5 @@ Starting the app at sign-in (windows.startupTask) is disabled by default and can
 ```
 This app is a desktop application (.NET MAUI / WinUI 3 / .NET 10), not a UWP app.
 The runFullTrust capability is required to run the desktop executable inside the MSIX package.
-The app does not request administrator privileges. It sends small network packets (ping, HTTP HEAD, or TCP connect) to the destination the user sets, reads the names of connected networks only when the user turns on the network-based start and stop, and stores its settings and logs in its own package folder.
+The app does not request administrator privileges. It sends small network packets (ping, HTTP HEAD, or TCP connect) to the destination the user sets, reads the names of connected networks to show them on the Settings screen and to start and stop when the user turns on the network-based start and stop, reads the name and cost information (whether it is metered, its data limit, and roaming) of the connection used for the internet to show and notify the user, does not send this information outside the PC, and stores its settings and logs in its own package folder.
 ```

@@ -30,7 +30,7 @@ If you can't see it, select "^" (Show hidden icons) on the taskbar. The icon is 
 To keep it visible, drag the icon from "^" to the taskbar near the clock.
 
 - Select the icon to show the window.
-- Right-click the icon to see the current status at the top of the menu (whether it is running, the last result, the seconds until the next run, and the scheduled auto stop).
+- Right-click the icon to see the current status at the top of the menu (whether it is running, the last result, the seconds until the next run, and the scheduled auto stop). When the connection used for the internet is near or over its data limit, or roaming, the state of the connection is also shown.
   Below that, you can choose "Show window", "Start keep-alive" ("Stop keep-alive" while running), "Run now", "Schedule auto stop" ("Stop in 1 hour", "Stop in 2 hours", or "Cancel the schedule"), or "Exit".
   Choosing a time in "Schedule auto stop" replaces any existing schedule.
 - To exit the app, select "Exit" on the Monitor screen or in the tray menu.
@@ -92,7 +92,7 @@ About data usage:
 - Because it measures every 5 seconds, it may stop slightly after the limit is exceeded.
 - Stopping the keep-alive does not stop traffic from other apps.
 - While the limit is reached, you can't select "Start". Select "Reset" to be able to start again.
-- Text such as `Connection "iPhone": metered` is information that Windows has about the connection. It is separate from the total data usage that the app counts. For connections whose data limit and usage Windows knows, "Windows data usage" is also shown.
+- Text such as `Connection "iPhone": metered` is information that Windows has about the connection. It is separate from the total data usage that the app counts. For connections whose data limit and usage Windows knows, "Windows data usage" is also shown. For connections whose cost type Windows doesn't know, "cost type unknown" is shown.
 
 ### History
 
@@ -125,8 +125,8 @@ After making changes, select "Save". "Restore defaults" restores the default val
 | Interval (seconds) | How often to send traffic, from 5 to 3600 seconds. The default is 30 seconds. If your connection still drops, try 15 to 30 seconds. Below it, the app shows an estimate of the data used with the selected method and interval (per hour and per 24 hours) |
 | Timeout (milliseconds) | How long to wait for a response, from 500 to 30000 milliseconds. It must be shorter than the interval. The default is 3000 milliseconds |
 | Data limit (MB) | Stops when the total data usage reaches this value. 0 means no limit (default) |
-| Stop when Windows reports that the data limit is exceeded | When on, the keep-alive stops when Windows reports that the connection used for the internet is over its data limit. While it is over the limit, the keep-alive stops right after you start it. It doesn't stop for connections whose limit Windows doesn't know. The default is off |
-| Notify when near or over the data limit, and when roaming | When on, the app notifies you while the keep-alive is running when the connection used for the internet is near or over its data limit, or roaming. Each of these is notified only once between starting and stopping. The default is on |
+| Stop when Windows reports that the data limit is exceeded | When on, the keep-alive stops when Windows reports that the connection used for the internet is over its data limit. While it is over the limit, the keep-alive stops right after you start it (before any traffic is sent). The app notifies you that it stopped even when "Notify when near or over the data limit, and when roaming" is off. It doesn't stop for connections whose limit Windows doesn't know. The default is off |
+| Notify when near or over the data limit, and when roaming | When on, the app notifies you while the keep-alive is running when the connection used for the internet is near or over its data limit, or roaming. Each state is notified only once while it continues (you are notified again when it clears and comes back, when the connection changes, or the next time you start). Roaming is notified even for connections whose limit Windows doesn't know. The default is on |
 | Stop at a set time every week | When on, the keep-alive stops at the set time on the days you choose (only while it is running). Unlike a scheduled date and time, this setting is not cleared when it stops. The default is off |
 | Exit the app when it stops automatically | When on, the app also exits when the keep-alive stops at a scheduled date and time or at the weekly time. It doesn't exit when it stops because of the data limit or a network disconnection. The default is off |
 | Consecutive failures before notifying | When the traffic fails this many times in a row, the app shows a notification and adds a red dot to the tray icon. From 1 to 100. The default is 3 |

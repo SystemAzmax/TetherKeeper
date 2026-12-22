@@ -76,7 +76,12 @@ internal sealed class WindowsNetworkMonitor : INetworkMonitor, IDisposable
 
         return new ConnectionCost(
             string.IsNullOrEmpty(profile.ProfileName) ? "-" : profile.ProfileName,
-            IsMetered: cost.NetworkCostType is NetworkCostType.Fixed or NetworkCostType.Variable,
+            IsMetered: cost.NetworkCostType switch
+            {
+                NetworkCostType.Fixed or NetworkCostType.Variable => true,
+                NetworkCostType.Unrestricted => false,
+                _ => null,   // Unknown: Windows が課金の種類を知らない
+            },
             cost.ApproachingDataLimit,
             cost.OverDataLimit,
             cost.Roaming,

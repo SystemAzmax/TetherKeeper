@@ -131,6 +131,23 @@ public sealed class ConnectionCostWatcherTests : IDisposable
     }
 
     [Fact]
+    public async Task AlertsAgain_WhenStoppedAndStartedRightAway()
+    {
+        _monitor.SetCost(Roaming, notify: false);
+        await _watcher.ActivateAsync();
+        _worker.Start();
+        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 1);
+
+        // 停止の分の取り直しが動く前に開始し直しても、新しい動作として知らせる
+        await _worker.StopAsync();
+        _worker.Start();
+
+        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 2);
+        await Task.Delay(100);
+        Assert.Equal(2, Alerts.Length);
+    }
+
+    [Fact]
     public async Task AlertsAgain_AfterRestart()
     {
         _monitor.SetCost(Roaming, notify: false);
@@ -235,6 +252,28 @@ public sealed class ConnectionCostWatcherTests : IDisposable
 
         await TestHelpers.WaitUntilAsync(() => _worker.StopCount == 2 && Alerts.Length == 2);
         Assert.All(Alerts, a => Assert.True(a.Stopped));
+    }
+
+    [Fact]
+    public async Task Start_WhenAlreadyKnownOver_StopsBeforeTrafficStarts()
+    {
+        await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
+        _monitor.SetCost(Over, notify: false);
+        await _watcher.ActivateAsync();
+
+        // 最後に取得した状態で上限を超えていれば、開始の通知の中で (Worker が通信を始める前に) 止める
+        _worker.Start();
+
+        Assert.False(_worker.IsRunning);
+        Assert.Equal(1, _worker.StopCount);
+        var alert = Assert.Single(Alerts);
+        Assert.True(alert.Stopped);
+        Assert.Equal(ConnectionCostWarnings.OverDataLimit, alert.Kind);
+
+        // 停止の分の取り直しで、同じことを重ねて知らせない
+        await Task.Delay(100);
+        Assert.Single(Alerts);
+        Assert.Equal(1, _worker.StopCount);
     }
 
     [Fact]
