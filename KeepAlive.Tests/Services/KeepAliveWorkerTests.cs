@@ -428,8 +428,7 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
     {
         _worker.Start();
         await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
-        // 次の実行時刻が決まるまで待つ (Worker は通信のあとで、その時点の時刻から次の実行時刻を決めるため、
-        // 先に時計を進めると、次の実行も 1 時間後を基準になり、時刻が飛んだことにならない)
+        // 通信の最中ではなく、次の実行を待っている間に時刻が飛んだ状況にするため、次の実行時刻が決まるまで待つ
         await TestHelpers.WaitUntilAsync(() => _worker.NextRunAt is not null);
 
         // タイマーが発火するより前に時計が大きく進んだ状況 (スリープ復帰) を模擬
@@ -547,7 +546,9 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
             await _settings.SaveAsync(_settings.Current with { IntervalSeconds = 3600, AutoStopAt = time.GetUtcNow().AddMinutes(30) });
             worker.Start();
             await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
-            await TestHelpers.WaitUntilAsync(() => worker.NextRunAt is not null);
+            // Worker が待ちに入る (予約の日時までの約 30 分のタイマーを作る) まで待ってから、時刻を飛ばす。
+            // 待ちに入る前に飛ばすと、待ちの中の判定で止まり、確かめたい通信の直前の判定を通らない
+            await TestHelpers.WaitUntilAsync(() => time.LongestTimerDue >= TimeSpan.FromMinutes(10));
 
             time.Jump(TimeSpan.FromHours(2));
             _power.RaiseResumed();

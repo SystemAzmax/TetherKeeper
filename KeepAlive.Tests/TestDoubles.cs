@@ -353,8 +353,21 @@ internal sealed class JumpingTimeProvider(TimeProvider inner) : TimeProvider
 
     public override long TimestampFrequency => inner.TimestampFrequency;
 
-    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-        inner.CreateTimer(callback, state, dueTime, period);
+    private long _longestDueTicks;
+
+    /// <summary>これまでに作ったタイマーのうち、最も長い待ち時間 (Worker が待ちに入ったかを見分けるため)。</summary>
+    public TimeSpan LongestTimerDue => TimeSpan.FromTicks(Interlocked.Read(ref _longestDueTicks));
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        long current;
+        while (dueTime.Ticks > (current = Interlocked.Read(ref _longestDueTicks))
+            && Interlocked.CompareExchange(ref _longestDueTicks, dueTime.Ticks, current) != current)
+        {
+        }
+
+        return inner.CreateTimer(callback, state, dueTime, period);
+    }
 
     /// <summary>タイマーを発火させずに、時刻だけを進める。</summary>
     public void Jump(TimeSpan by) => Interlocked.Add(ref _offsetTicks, by.Ticks);
