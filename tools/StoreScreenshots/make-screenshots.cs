@@ -7,16 +7,18 @@
 //
 // ビルドしたアプリ（パッケージなしの exe）を、サンプルの設定・履歴・通信量で起動し、
 // このスクリプトが描いた背景（図形と説明文）の上に本物のウィンドウとトレイのメニューを重ねて、画面ごと撮る。
-// 写真・外部の素材・個人のパスやネットワーク名は使わない。Ping は実際に送信先（1.1.1.1）へ送る。
+// 写真・外部の素材・個人のパスは使わない。Ping は実際に送信先（1.1.1.1）へ送る。
+// モニター画面には PC が今つないでいる接続の名前が写るので、Windows サンドボックスで接続の名前を「iPhone」にして撮る
+// （手順は docs/BuildGuide.md の「ストア登録情報のスクリーンショット」）。
 //
 // 使い方（.NET 10 SDK のファイルベース実行。リポジトリのルートで実行する）:
 //   dotnet build TetherKeeper/TetherKeeper.csproj -f net10.0-windows10.0.19041.0
 //   dotnet run tools/StoreScreenshots/make-screenshots.cs -- [出力フォルダ]
 //
-// 出力: <出力フォルダ>（既定は artifacts/store-screenshots）の ja-JP と en-US に、01～04 の PNG を作る。
+// 出力: <出力フォルダ>（既定は artifacts/store-screenshots）の ja-JP と en-US に、01～05 の PNG を作る。
 //
 // 注意:
-// - 撮っている間（1 言語あたり 30 秒ほど）、メインのモニターの右下の 1920 × 1080 に背景のウィンドウを最前面で出し、
+// - 撮っている間（1 言語あたり 40 秒ほど）、メインのモニターの右下の 1920 × 1080 に背景のウィンドウを最前面で出し、
 //   マウスのカーソルを動かす。撮り終わるまで、マウスとキーボードに触らない。
 //   右下にするのは、トレイのメニューを（本物の通知領域と同じく）上に開かせるため。
 // - メインのモニターは 1920 × 1080 以上で、拡大率が 100% であることを想定している
@@ -146,36 +148,46 @@ sealed record ShotLanguage(
     string CsvSuccess,
     string CsvFailure,
     string TimeoutMessage,
+    string DataLimitAnchor,
+    string AutoControlAnchor,
     Caption[] Captions)
 {
     public static ShotLanguage Japanese { get; } = new(
         "ja", "ja-JP", "Yu Gothic UI", "テザリングキーパー",
         "開始", "今すぐ実行", "1 時間後", "モニター", "履歴", "設定",
         "日時,結果,通信方式,送信先,応答時間(ms),予備,内容", "成功", "失敗", "タイムアウトしました。",
+        "Windows がデータの上限を超えたと判断したら停止する",
+        "指定したネットワークのどれかに接続したら開始し、どれにもつながっていなくなったら停止する",
         [
             new("通信が無いと切れる回線を、\nつないだままに",
                 "一定の間隔で小さな通信を送り、テザリングや\nWi-Fi ルーター、モバイル回線のアイドル切断を\n起きにくくします。"),
             new("切れやすい時間帯が\nひと目でわかる",
                 "通信の失敗を時間帯ごとに集計します。\n結果は CSV に書き出せます。"),
-            new("通信方式と間隔を\n自由に選べる",
-                "通信量が最小の Ping (ICMP) のほか、HTTP HEAD、\nTCP 接続から選べます。\n1 日の通信量の目安も表示します。"),
+            new("間隔と通信量を\n自由に設定",
+                "実行間隔に合わせて、通信量の目安を表示します。\n通信量の上限で止めるほか、Windows が判断した\nデータの上限やローミングも知らせます。"),
             new("タスクトレイから\nすぐに操作",
                 "常駐したまま、トレイのメニューから\n開始・停止や自動停止の予約が\nできます。"),
+            new("テザリングにつないだら\n自動で開始",
+                "指定したネットワークに接続したら開始し、\nどれにもつながっていなくなったら停止します。\nWi-Fi と USB のテザリングなど、複数指定できます。"),
         ]);
 
     public static ShotLanguage English { get; } = new(
         "en", "en-US", "Segoe UI", "TetherKeeper",
         "Start", "Run now", "In 1 hour", "Monitor", "History", "Settings",
         "Time,Result,Method,Destination,Response time (ms),Fallback,Details", "Succeeded", "Failed", "Request timed out.",
+        "Stop when Windows reports that the data limit is exceeded",
+        "Start when connected to any of the specified networks and stop when connected to none of them",
         [
             new("Keep idle connections\nfrom dropping",
                 "Sends a small amount of traffic at regular intervals to help prevent idle disconnections on tethering, Wi-Fi routers, and mobile connections."),
             new("See when failures\nhappen",
                 "Failures are counted by time of day, and the results can be exported to CSV."),
-            new("Choose the method\nand interval",
-                "Choose Ping (ICMP), which uses the least data, HTTP HEAD, or TCP Connect. The estimated daily data usage is shown."),
+            new("Set the interval and\nwatch data usage",
+                "The estimated data usage is shown for the interval you choose. Stop at a data limit, and get notified when Windows reports that you're near or over your data limit, or roaming."),
             new("Control it from the\nnotification area",
                 "Start, stop, and schedule an automatic stop from the tray menu while the app runs in the background."),
+            new("Start automatically\non your hotspot",
+                "Starts when you connect to a specified network and stops when you're connected to none of them. Add more than one, such as Wi-Fi and USB tethering."),
         ]);
 }
 
@@ -207,7 +219,11 @@ static class SampleData
             ["NotifyOnFailure"] = true,
             ["FailureThreshold"] = 3,
             ["PreventSleepWhileRunning"] = true,
-            ["AutoControlByNetwork"] = false,
+            ["StopOnWindowsDataLimit"] = true,
+            ["NotifyOnConnectionCost"] = true,
+            // 撮る PC の接続の名前を「iPhone」にしておくと、起動したときに自動で開始する
+            ["AutoControlByNetwork"] = true,
+            ["AutoControlNetworkNames"] = new[] { "iPhone", "iPhone USB" },
         };
         var json = new JsonSerializerOptions { WriteIndented = true };
         File.WriteAllText(Path.Combine(dataDir, "settings.json"), JsonSerializer.Serialize(settings, json));
@@ -261,7 +277,7 @@ static class SampleData
     }
 }
 
-/// <summary>1 つの言語で、アプリを起動して 4 枚を撮る。</summary>
+/// <summary>1 つの言語で、アプリを起動して 5 枚を撮る。</summary>
 sealed class ScreenshotSession(string exePath, string outDir, ShotLanguage language)
 {
     // 撮る範囲の大きさ (物理ピクセル)。場所はメインのモニターの右下 (Stage.OriginX, Stage.OriginY)
@@ -295,8 +311,10 @@ sealed class ScreenshotSession(string exePath, string outDir, ShotLanguage langu
             await Task.Delay(800);
 
             var root = AutomationElement.FromHandle(window);
-            // UI オートメーションで押すとキーボードで操作したときのフォーカスの枠が出るため、マウスで押す
-            await ClickAsync(await FindAsync(root, language.Start));
+            // UI オートメーションで押すとキーボードで操作したときのフォーカスの枠が出るため、マウスで押す。
+            // 指定したネットワークにつながっていて自動で開始したときは、「開始」が無いので押さない
+            if (await TryFindAsync(root, language.Start, attempts: 10) is { } start)
+                await ClickAsync(start);
             await Task.Delay(1500);
             await ClickAsync(await FindAsync(root, language.InOneHour));
             for (int i = 0; i < 4; i++)
@@ -316,10 +334,15 @@ sealed class ScreenshotSession(string exePath, string outDir, ShotLanguage langu
 
             await ClickAsync(await FindAsync(root, language.TabSettings));
             await Task.Delay(2000);
-            // 通信量の目安が見えるところまで下げる
-            await ScrollAsync(window, notches: 1);
+            // データの上限のスイッチと説明が見えるところまで下げる
+            await ScrollUntilAsync(window, root, language.DataLimitAnchor, maxTopFraction: 0.75);
             await stage.ShowSceneAsync(2, left - 120, trayIconX: null);
             Capture(Path.Combine(outDir, "03-settings.png"));
+
+            // 対象のネットワークの一覧が見えるところまで下げる
+            await ScrollUntilAsync(window, root, language.AutoControlAnchor, maxTopFraction: 0.27);
+            await stage.ShowSceneAsync(4, left - 120, trayIconX: null);
+            Capture(Path.Combine(outDir, "05-networks.png"));
 
             // トレイのメニュー: ウィンドウを左に寄せ、右に描いたトレイのアイコンの位置でメニューを開く
             await ClickAsync(await FindAsync(root, language.TabMonitor));
@@ -368,17 +391,44 @@ sealed class ScreenshotSession(string exePath, string outDir, ShotLanguage langu
             (int)Math.Round(WindowWidth * scale), (int)Math.Round(WindowHeight * scale), Native.SWP_SHOWWINDOW);
     }
 
-    private static async Task<AutomationElement> FindAsync(AutomationElement root, string name)
+    private static async Task<AutomationElement> FindAsync(AutomationElement root, string name) =>
+        await TryFindAsync(root, name, attempts: 50)
+        ?? throw new InvalidOperationException($"画面に「{name}」が見つかりませんでした。");
+
+    private static async Task<AutomationElement?> TryFindAsync(AutomationElement root, string name, int attempts)
     {
         var condition = new PropertyCondition(AutomationElement.NameProperty, name);
-        for (int i = 0; i < 50; i++)
+        for (int i = 0; i < attempts; i++)
         {
             if (root.FindFirst(TreeScope.Descendants, condition) is { } element)
                 return element;
             await Task.Delay(200);
         }
 
-        throw new InvalidOperationException($"画面に「{name}」が見つかりませんでした。");
+        return null;
+    }
+
+    /// <summary>
+    /// <paramref name="name"/> の文字の上端が、ウィンドウの上から高さの <paramref name="maxTopFraction"/> 以内に来るまで、
+    /// ホイールを 1 段ずつ回す。ページの終わりまで来て、それ以上動かなくなったときも止める。
+    /// </summary>
+    private static async Task ScrollUntilAsync(IntPtr window, AutomationElement root, string name, double maxTopFraction)
+    {
+        double? previousTop = null;
+        for (int i = 0; i < 40; i++)
+        {
+            var bounds = AutomationElement.FromHandle(window).Current.BoundingRectangle;
+            var target = await FindAsync(root, name);
+            // 画面の外やタブの下に隠れている間は位置が空で返るので、位置が分かるときだけ比べる
+            var rect = target.Current.BoundingRectangle;
+            double? top = rect.IsEmpty || double.IsInfinity(rect.Top) ? null : rect.Top;
+            if (top is { } t && (t <= bounds.Top + bounds.Height * maxTopFraction || t == previousTop))
+                return;
+            previousTop = top;
+            await ScrollAsync(window, notches: 1);
+        }
+
+        throw new InvalidOperationException($"「{name}」が見えるところまで下げられませんでした。");
     }
 
     /// <summary>要素の真ん中をマウスで左クリックし、カーソルを撮る範囲の外に戻す。</summary>

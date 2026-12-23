@@ -92,9 +92,9 @@ English and Japanese screens
 
 ### スクリーンショット
 
-- `tools\StoreScreenshots\make-screenshots.cs` で、モニター画面（動作中）、履歴画面、設定画面、トレイのメニューの 4 枚（1920 × 1080 の PNG）を、日本語と英語で作ります（作り方は [BuildGuide.md](BuildGuide.md) の「ストア登録情報のスクリーンショット」）。
+- `tools\StoreScreenshots\make-screenshots.cs` で、モニター画面（動作中）、履歴画面、設定画面（通信量）、トレイのメニュー、設定画面（ネットワークに応じた自動の開始と停止）の 5 枚（1920 × 1080 の PNG）を、日本語と英語で作ります（作り方は [BuildGuide.md](BuildGuide.md) の「ストア登録情報のスクリーンショット」）。
 - 日本語の登録情報には `artifacts\store-screenshots\ja-JP`、英語の登録情報には `en-US` の画像を、番号の順に上げます。
-- サンプルのデータで撮るため、自宅のネットワーク名や、ログのファイルの場所（ユーザー名を含む）は写りません。
+- サンプルのデータで撮るため、ログのファイルの場所（ユーザー名を含む）は写りません。モニター画面には PC が今つないでいる接続の名前が写るため、自宅のネットワーク名を写さないよう、Windows サンドボックスで接続の名前を「iPhone」にして撮ります。
 
 ## 6.6 提出オプション（Submission options）
 
