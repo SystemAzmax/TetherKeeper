@@ -31,7 +31,7 @@
 		     「ApplicationDisplayVersion.ApplicationVersion」が MSIX のバージョン (1.0.0.0) になる。
 		     ストアに提出するパッケージは 4 つ目の数字を 0 にする必要があるため、ApplicationVersion は 0 のままにし、
 		     リリースのときは ApplicationDisplayVersion を上げる (docs/BuildGuide.md の「バージョンの上げ方」を参照) -->
-		<ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
 		<ApplicationVersion>0</ApplicationVersion>
 
 		<!-- 「このアプリについて」に表示する著作権表記 -->
