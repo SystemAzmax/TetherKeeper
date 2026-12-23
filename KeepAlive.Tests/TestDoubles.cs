@@ -142,8 +142,14 @@ internal sealed class FakeNetworkMonitor : INetworkMonitor
     /// <summary>設定すると、課金の状態の取得は、これが開くまで待つ (取得に時間がかかる場合を試すため)。</summary>
     public ManualResetEventSlim? CostGate { get; set; }
 
+    private int _costReadCount;
+
+    /// <summary>課金の状態を取得した回数。</summary>
+    public int CostReadCount => Volatile.Read(ref _costReadCount);
+
     public ConnectionCost? GetInternetConnectionCost()
     {
+        Interlocked.Increment(ref _costReadCount);
         CostGate?.Wait(TimeSpan.FromSeconds(10));
         return _throwOnCost ? throw new InvalidOperationException("cost boom") : _cost;
     }

@@ -131,23 +131,6 @@ public sealed class ConnectionCostWatcherTests : IDisposable
     }
 
     [Fact]
-    public async Task AlertsAgain_WhenStoppedAndStartedRightAway()
-    {
-        _monitor.SetCost(Roaming, notify: false);
-        await _watcher.ActivateAsync();
-        _worker.Start();
-        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 1);
-
-        // 停止の分の取り直しが動く前に開始し直しても、新しい動作として知らせる
-        await _worker.StopAsync();
-        _worker.Start();
-
-        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 2);
-        await Task.Delay(100);
-        Assert.Equal(2, Alerts.Length);
-    }
-
-    [Fact]
     public async Task AlertsAgain_AfterRestart()
     {
         _monitor.SetCost(Roaming, notify: false);
@@ -155,10 +138,13 @@ public sealed class ConnectionCostWatcherTests : IDisposable
         _worker.Start();
         await TestHelpers.WaitUntilAsync(() => Alerts.Length == 1);
 
+        // 停止してすぐに開始し直しても、新しい動作として 1 回だけ知らせる
         await _worker.StopAsync();
         _worker.Start();
 
         await TestHelpers.WaitUntilAsync(() => Alerts.Length == 2);
+        await Task.Delay(100);
+        Assert.Equal(2, Alerts.Length);
     }
 
     [Fact]
@@ -270,7 +256,9 @@ public sealed class ConnectionCostWatcherTests : IDisposable
         Assert.True(alert.Stopped);
         Assert.Equal(ConnectionCostWarnings.OverDataLimit, alert.Kind);
 
-        // 停止の分の取り直しで、同じことを重ねて知らせない
+        // 停止している間は、取り直しても重ねて知らせない
+        _time.Advance(CheckInterval);
+        await TestHelpers.WaitUntilAsync(() => _monitor.CostReadCount == 2);
         await Task.Delay(100);
         Assert.Single(Alerts);
         Assert.Equal(1, _worker.StopCount);
@@ -323,9 +311,11 @@ public sealed class ConnectionCostWatcherTests : IDisposable
         _worker.Start();
         await TestHelpers.WaitUntilAsync(() => Alerts.Length == 2);
 
-        // 遅れて届いた前の動作の停止の通知では、何もしない
+        // 遅れて届いた前の動作の停止の通知を、新しい開始として扱わない (取り直さない)
+        await TestHelpers.WaitUntilAsync(() => _monitor.CostReadCount == 3);
         _worker.RaiseStateChanged();
         await Task.Delay(100);
+        Assert.Equal(3, _monitor.CostReadCount);
         Assert.Equal(2, Alerts.Length);
         Assert.True(_worker.IsRunning);
     }

@@ -84,6 +84,15 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
     {
         // 実物の Worker で、開始の通知の中で止めれば通信が 1 回も出ないことを確かめる
         await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
+
+        // watcher が止める前に間を空ける (購読した順に呼ばれる)。止める処理はすぐ終わるため、
+        // 間が無いと、Worker が開始の通知を待たずに通信を始めるように変わっても、このテストでは気づけない
+        _worker.StateChanged += (_, _) =>
+        {
+            if (_worker.IsRunning)
+                Thread.Sleep(200);
+        };
+
         var monitor = new FakeNetworkMonitor();
         monitor.SetCost(new ConnectionCost("iPhone", IsMetered: true, false, false, false) with { OverDataLimit = true }, notify: false);
         using var watcher = new ConnectionCostWatcher(monitor, _worker, _settings, _log, _time, new KeepAliveOptions());
