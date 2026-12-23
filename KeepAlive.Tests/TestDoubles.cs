@@ -336,3 +336,26 @@ internal static class TestHelpers
         }
     }
 }
+
+/// <summary>
+/// 時刻だけを飛ばせる TimeProvider。タイマーは元の時計のまま動くため、飛ばしても発火しない
+/// (スリープから復帰した直後の、タイマーがまだ発火していない状況を試すため)。
+/// </summary>
+internal sealed class JumpingTimeProvider(TimeProvider inner) : TimeProvider
+{
+    private long _offsetTicks;
+
+    public override TimeZoneInfo LocalTimeZone => inner.LocalTimeZone;
+
+    public override DateTimeOffset GetUtcNow() => inner.GetUtcNow() + TimeSpan.FromTicks(Interlocked.Read(ref _offsetTicks));
+
+    public override long GetTimestamp() => inner.GetTimestamp();
+
+    public override long TimestampFrequency => inner.TimestampFrequency;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+        inner.CreateTimer(callback, state, dueTime, period);
+
+    /// <summary>タイマーを発火させずに、時刻だけを進める。</summary>
+    public void Jump(TimeSpan by) => Interlocked.Add(ref _offsetTicks, by.Ticks);
+}

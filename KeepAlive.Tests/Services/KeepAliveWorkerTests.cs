@@ -429,13 +429,15 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
         _worker.Start();
         await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
         // 次の実行時刻が決まるまで待つ (Worker は通信のあとで、その時点の時刻から次の実行時刻を決めるため、
-        // 先に時計を進めると、次の実行も 1 時間後を基準になり、2 回目の通信が来ない)
+        // 先に時計を進めると、次の実行も 1 時間後を基準になり、時刻が飛んだことにならない)
         await TestHelpers.WaitUntilAsync(() => _worker.NextRunAt is not null);
 
         // タイマーが発火するより前に時計が大きく進んだ状況 (スリープ復帰) を模擬
         _time.Advance(TimeSpan.FromHours(1));
 
-        await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 2);
+        // Worker が時刻を読んでから待ちのタイマーを作るまでの間に時計が進むと、タイマーの期限も 1 時間後になる。
+        // その場合も 2 回目が出るよう、時計を進め続ける (1 秒ずつでは、時刻が飛んだという警告は出ない)
+        await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 2, AdvanceOneSecond);
         Assert.Contains(_log.GetEntries(), e => e.Level == LogLevelKind.Warning && e.Message.Contains("前回実行から"));
     }
     [Fact]
@@ -528,6 +530,36 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
 
         await TestHelpers.WaitUntilAsync(() => !_worker.IsRunning, AdvanceOneSecond);
         Assert.Equal(1, _ping.ExecutionCount);
+    }
+
+    [Fact]
+    public async Task AutoStopAt_PassedDuringSleep_ResumeTrigger_StopsWithoutExecuting()
+    {
+        // 実機のスリープでは、待ちのタイマーより先に復帰の通知による実行の要求が来ることがある。
+        // その場合に、通信の直前の判定で (通信せずに) 止まることを確かめる。
+        // タイマーを発火させずに時刻だけを飛ばし、計測と次回の実行の待ちが先に終わらないよう、間隔を長くする
+        var time = new JumpingTimeProvider(_time);
+        var options = new KeepAliveOptions { ResumeDelay = TimeSpan.FromSeconds(5), DataUsageSampleInterval = TimeSpan.FromHours(1) };
+        var worker = new KeepAliveWorker(
+            new KeepAliveStrategyResolver([_ping, _tcp]), _settings, _dataUsage, _log, _power, _sleep, time, options);
+        try
+        {
+            await _settings.SaveAsync(_settings.Current with { IntervalSeconds = 3600, AutoStopAt = time.GetUtcNow().AddMinutes(30) });
+            worker.Start();
+            await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
+            await TestHelpers.WaitUntilAsync(() => worker.NextRunAt is not null);
+
+            time.Jump(TimeSpan.FromHours(2));
+            _power.RaiseResumed();
+
+            await TestHelpers.WaitUntilAsync(() => !worker.IsRunning, AdvanceOneSecond);
+            Assert.Equal(1, _ping.ExecutionCount);
+        }
+        finally
+        {
+            await worker.StopAsync();
+            worker.Dispose();
+        }
     }
 
     [Fact]

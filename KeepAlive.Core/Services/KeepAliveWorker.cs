@@ -331,7 +331,10 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
                 var nextRunAt = _timeProvider.GetUtcNow() + interval;
                 lock (_gate)
                 {
-                    if (!cancellationToken.IsCancellationRequested)
+                    // この動作が今も続いているときだけ入れる。取り消しの状態では判定しない
+                    // (停止は、ロックの中で動作を外してから、ロックの外で取り消すため、
+                    // その間は取り消し前でも停止済みで、入れると停止中に次回の予定が残る)
+                    if (_runCts is { } current && current.Token == cancellationToken)
                         _nextRunAt = _timeProvider.GetLocalNow() + interval;
                 }
 
