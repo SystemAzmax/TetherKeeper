@@ -428,6 +428,9 @@ public sealed class KeepAliveWorkerTests : IAsyncDisposable
     {
         _worker.Start();
         await TestHelpers.WaitUntilAsync(() => _ping.ExecutionCount == 1);
+        // 次の実行時刻が決まるまで待つ (Worker は通信のあとで、その時点の時刻から次の実行時刻を決めるため、
+        // 先に時計を進めると、次の実行も 1 時間後を基準になり、2 回目の通信が来ない)
+        await TestHelpers.WaitUntilAsync(() => _worker.NextRunAt is not null);
 
         // タイマーが発火するより前に時計が大きく進んだ状況 (スリープ復帰) を模擬
         _time.Advance(TimeSpan.FromHours(1));
