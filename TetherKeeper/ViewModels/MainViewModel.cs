@@ -196,8 +196,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (settings.StartOnLaunch)
             _worker.Start();
 
-        // 指定したネットワークにつながっていれば開始し、以降は接続の変化に合わせて開始・停止する
-        await _networkAutoControl.ActivateAsync();
+        // 指定したネットワークにつながっていれば開始し、以降は接続の変化に合わせて開始・停止する。
+        // 自動開始を試したときは、ここでは開始し直さない (データの上限などで止められたとき、また開始して止められないため)
+        await _networkAutoControl.ActivateAsync(startIfConnected: !settings.StartOnLaunch);
     }
 
     /// <summary>次回実行までのカウントダウン表示を更新する (UI タイマーから毎秒呼ぶ)。</summary>

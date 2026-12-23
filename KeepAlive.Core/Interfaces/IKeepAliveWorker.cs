@@ -13,6 +13,13 @@ public interface IKeepAliveWorker
 {
     bool IsRunning { get; }
 
+    /// <summary>
+    /// 動作中なら、今の動作 (開始から停止まで) の番号。開始するたびに新しい番号になる。停止中は null。
+    /// 開始・停止の通知 (<see cref="StateChanged"/>) が、どの動作のものかを見分けるのに使う
+    /// (停止の通知は停止の処理を終えてから出るため、次の開始より後に届くことがある)。
+    /// </summary>
+    long? CurrentRunId { get; }
+
     KeepAliveStatistics Statistics { get; }
 
     /// <summary>次回の実行予定時刻。停止中は null。</summary>

@@ -16,13 +16,17 @@ namespace KeepAlive.Core.Services;
 /// </para>
 /// <para>
 /// 同じ状態は、1 回の動作 (開始から停止まで) の間に 1 回だけ知らせる。状態が消えてからまた付いたときと、次に開始したときは、また知らせる。
+/// 動作は <see cref="IKeepAliveWorker.CurrentRunId"/> で見分ける (停止の通知が次の開始より後に届いても、取り違えないため)。
 /// 上限を超えて停止したときは、停止したことを必ず知らせる (開始してもすぐに止まる理由が分かるように)。
+/// 1 回の動作について止めるのは 1 回だけにし、停止の通知が重ならないようにする。
 /// 通知を出すかどうか (<see cref="AppSettings.NotifyOnConnectionCost"/>) は、通知を出す側で決める
 /// (停止したことの通知は、この設定にかかわらず出す)。
 /// </para>
 /// <para>
 /// 開始したときは、最後に取得した状態 (<see cref="Current"/>) で上限を超えていれば、その場で止める。
 /// Worker は開始の通知 (<see cref="IKeepAliveWorker.StateChanged"/>) を出し終えてから通信を始めるため、通信は 1 回も出ない。
+/// ただし、接続が変わってから取り直すまでの間は、最後に取得した状態は前の接続のものなので使わず、取り直してから決める
+/// (前の接続が上限を超えていたために、新しい接続で止めてしまわないため)。
 /// 状態の取得 (OS の API) は、呼び出し元のスレッド (UI スレッドのことがある) を止めないよう、スレッドプールで行う。
 /// </para>
 /// </remarks>
@@ -43,9 +47,22 @@ public sealed class ConnectionCostWatcher : IDisposable
     private bool _disposed;
     private ConnectionCost? _current;
 
-    /// <summary>この動作の間に知らせた状態と、そのネットワークの名前。</summary>
+    /// <summary>接続の変化の通知を受けた回数。</summary>
+    private long _networkChanges;
+
+    /// <summary><see cref="_current"/> を取り始めた時点の <see cref="_networkChanges"/>。違っていれば、前の接続の状態かもしれない。</summary>
+    private long _currentNetworkChanges;
+
+    /// <summary>知らせた状態と、そのネットワークの名前、その動作の番号 (<see cref="IKeepAliveWorker.CurrentRunId"/>)。</summary>
     private ConnectionCostWarnings _alerted;
     private string? _alertedNetwork;
+    private long? _alertedRun;
+
+    /// <summary>開始の通知を受け付けた動作の番号 (同じ動作の通知を 2 回扱わないため)。</summary>
+    private long? _startedRun;
+
+    /// <summary>上限を超えたために止めた動作の番号 (同じ動作を 2 回止めて、2 回知らせないため)。</summary>
+    private long? _stoppedRun;
 
     private bool _lastStopOnLimit;
 
@@ -129,6 +146,9 @@ public sealed class ConnectionCostWatcher : IDisposable
             if (!_activated || _disposed)
                 return;
 
+            // 取り直すまでは、最後に取得した状態を前の接続のものとみなす
+            _networkChanges++;
+
             // 通知が続く間は待ち直し、最後の通知から一定時間たってから 1 回だけ取り直す
             _delayTimer?.Dispose();
             _delayTimer = _timeProvider.CreateTimer(
@@ -138,29 +158,29 @@ public sealed class ConnectionCostWatcher : IDisposable
 
     private void OnWorkerStateChanged(object? sender, EventArgs e)
     {
-        var isRunning = _worker.IsRunning;
+        // 停止の通知では何もしない (知らせた状態は、次の動作の番号で見分けて忘れる)
+        if (_worker.CurrentRunId is not { } run)
+            return;
+
         ConnectionCost? current;
         lock (_gate)
         {
             if (!_activated || _disposed)
                 return;
 
-            if (!isRunning)
-            {
-                // 停止したら、その場で知らせた状態を忘れる (次に開始したときに、また知らせる)。
-                // 取り直しの順番待ちの間に開始し直されても、前の動作で知らせた状態が残らないようにする
-                _alerted = ConnectionCostWarnings.None;
-                _alertedNetwork = null;
+            // 同じ動作の通知を 2 回扱わない (前の動作の停止の通知が、次の開始より後に届いた場合など)
+            if (_startedRun == run)
                 return;
-            }
+            _startedRun = run;
 
-            current = _current;
+            // 接続が変わってから取り直していなければ、前の接続の状態かもしれないため使わない
+            current = _currentNetworkChanges == _networkChanges ? _current : null;
         }
 
         // 上限を超えていると分かっていれば、通信を始める前に止める
         if (current is not null && ShouldStop(current))
         {
-            _ = StopForDataLimitAsync(current);
+            _ = StopForDataLimitAsync(current, run);
             return;
         }
 
@@ -188,10 +208,12 @@ public sealed class ConnectionCostWatcher : IDisposable
         await _refreshing.WaitAsync().ConfigureAwait(false);
         try
         {
+            long networkChanges;
             lock (_gate)
             {
                 if (_disposed)
                     return;
+                networkChanges = _networkChanges;
             }
 
             ConnectionCost? cost;
@@ -206,27 +228,25 @@ public sealed class ConnectionCostWatcher : IDisposable
                 return;
             }
 
-            UpdateCurrent(cost);
+            if (!UpdateCurrent(cost, networkChanges))
+                return;
 
-            var isRunning = _worker.IsRunning;
+            var run = _worker.CurrentRunId;
             ConnectionCostWarnings newWarnings;
             lock (_gate)
             {
-                if (!isRunning)
-                {
-                    // 停止したら知らせた状態を忘れ、次に開始したときに、また知らせる
-                    _alerted = ConnectionCostWarnings.None;
-                    _alertedNetwork = null;
+                // 停止中は知らせない。知らせた状態は、次に開始したときに (動作の番号が変わるため) 忘れる
+                if (run is null)
                     return;
-                }
 
                 // インターネットにつながっていない間は、知らせた状態を覚えたままにする
                 // (一瞬切れてつながり直すたびに、同じことを知らせないため)
                 if (cost is null)
                     return;
 
-                if (cost.NetworkName != _alertedNetwork)
+                if (run != _alertedRun || cost.NetworkName != _alertedNetwork)
                 {
+                    _alertedRun = run;
                     _alerted = ConnectionCostWarnings.None;
                     _alertedNetwork = cost.NetworkName;
                 }
@@ -239,9 +259,17 @@ public sealed class ConnectionCostWatcher : IDisposable
             var stop = ShouldStop(cost);
             if (stop)
             {
-                _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
-                await _worker.StopAsync().ConfigureAwait(false);
-                newWarnings |= ConnectionCostWarnings.OverDataLimit;
+                if (TryClaimStop(run.Value))
+                {
+                    _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
+                    await _worker.StopAsync().ConfigureAwait(false);
+                    newWarnings |= ConnectionCostWarnings.OverDataLimit;
+                }
+                else
+                {
+                    // この動作は、ほかの所 (開始したときの判定など) ですでに止めて、知らせている
+                    newWarnings &= ~ConnectionCostWarnings.OverDataLimit;
+                }
             }
 
             foreach (var kind in new[] { ConnectionCostWarnings.OverDataLimit, ConnectionCostWarnings.ApproachingDataLimit, ConnectionCostWarnings.Roaming })
@@ -269,11 +297,26 @@ public sealed class ConnectionCostWatcher : IDisposable
     private bool ShouldStop(ConnectionCost cost) =>
         _settings.Current.StopOnWindowsDataLimit && cost.Warnings.HasFlag(ConnectionCostWarnings.OverDataLimit);
 
+    /// <summary>その動作を、まだ止めていなければ止めることにする。止めるなら true。</summary>
+    private bool TryClaimStop(long run)
+    {
+        lock (_gate)
+        {
+            if (_disposed || _stoppedRun == run)
+                return false;
+            _stoppedRun = run;
+            return true;
+        }
+    }
+
     /// <summary>上限を超えているため停止し、停止したことを知らせる (開始した直後に、最後に取得した状態で止めるとき)。</summary>
-    private async Task StopForDataLimitAsync(ConnectionCost cost)
+    private async Task StopForDataLimitAsync(ConnectionCost cost, long run)
     {
         try
         {
+            if (!TryClaimStop(run))
+                return;
+
             _log.Warning(Text.Format(CoreStrings.CostWatch_Stopping, cost.NetworkName));
             // 取り消しまでは同期に行われるため、Worker が通信を始める前に止まる
             var stopping = _worker.StopAsync();
@@ -286,16 +329,25 @@ public sealed class ConnectionCostWatcher : IDisposable
         }
     }
 
-    private void UpdateCurrent(ConnectionCost? cost)
+    /// <summary>
+    /// 取得した状態を <see cref="Current"/> にする。<paramref name="networkChanges"/> は、取り始めた時点の接続の変化の回数。
+    /// Dispose したあとなら何もせず false を返す。
+    /// </summary>
+    private bool UpdateCurrent(ConnectionCost? cost, long networkChanges)
     {
         lock (_gate)
         {
+            if (_disposed)
+                return false;
+
+            _currentNetworkChanges = networkChanges;
             if (_current == cost)
-                return;
+                return true;
             _current = cost;
         }
 
         Raise(Changed, EventArgs.Empty);
+        return true;
     }
 
     private void Raise<T>(EventHandler<T>? handler, T args)

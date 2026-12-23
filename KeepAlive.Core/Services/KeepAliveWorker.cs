@@ -32,6 +32,9 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
 
     private CancellationTokenSource? _runCts;
     private Task? _loopTask;
+
+    /// <summary>最後に開始した動作の番号 (<see cref="CurrentRunId"/>)。</summary>
+    private long _runId;
     private KeepAliveStatistics _statistics = KeepAliveStatistics.Empty;
     private DateTimeOffset? _nextRunAt;
     private AppSettings _lastSettings;
@@ -85,6 +88,11 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
         get { lock (_gate) return _loopTask is not null; }
     }
 
+    public long? CurrentRunId
+    {
+        get { lock (_gate) return _loopTask is null ? null : _runId; }
+    }
+
     public KeepAliveStatistics Statistics
     {
         get { lock (_gate) return _statistics; }
@@ -121,6 +129,7 @@ public sealed class KeepAliveWorker : IKeepAliveWorker, IDisposable
 
             while (_wake.Reader.TryRead(out _)) { }
             _runRequested = 0;
+            _runId++;
             _weeklyStopBase = startedAt;
             _weeklyStopKey = WeeklyStopKey(s);
             var runCts = _runCts = new CancellationTokenSource();

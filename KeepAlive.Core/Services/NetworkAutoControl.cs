@@ -72,7 +72,11 @@ public sealed class NetworkAutoControl : IDisposable
     /// 設定を読み込んだあとに 1 回だけ呼ぶ。今つながっていれば開始し、以降は接続の変化を見る。
     /// 呼ぶまでは、接続が変わっても何もしない (読み込み前の既定の設定で動かないようにするため)。
     /// </summary>
-    public Task ActivateAsync()
+    /// <param name="startIfConnected">
+    /// false なら、最初の判定ではつながっているかを覚えるだけで、開始しない。
+    /// 起動時の自動開始をすでに試した場合に使う (自動開始が止められたとき、すぐに開始し直して、また止められるのを防ぐため)。
+    /// </param>
+    public Task ActivateAsync(bool startIfConnected = true)
     {
         lock (_gate)
         {
@@ -82,7 +86,7 @@ public sealed class NetworkAutoControl : IDisposable
             _lastSettings = _settings.Current;
         }
 
-        return EvaluateAsync();
+        return EvaluateAsync(startIfConnected);
     }
 
     public void Dispose()
@@ -141,7 +145,8 @@ public sealed class NetworkAutoControl : IDisposable
     }
 
     /// <summary>指定したネットワークにつながっているかを調べ、前回から変わっていれば開始・停止する。</summary>
-    private async Task EvaluateAsync()
+    /// <param name="allowStart">false なら、つながったと判定しても開始しない (判定は覚える)。</param>
+    private async Task EvaluateAsync(bool allowStart = true)
     {
         await _evaluating.WaitAsync().ConfigureAwait(false);
         try
@@ -173,7 +178,7 @@ public sealed class NetworkAutoControl : IDisposable
 
             if (isConnected && wasConnected != true)
             {
-                if (_worker.IsRunning)
+                if (!allowStart || _worker.IsRunning)
                     return;
 
                 _log.Info(Text.Format(CoreStrings.NetworkControl_Starting, name));

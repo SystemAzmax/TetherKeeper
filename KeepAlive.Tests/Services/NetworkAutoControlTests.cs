@@ -52,6 +52,22 @@ public sealed class NetworkAutoControlTests : IDisposable
     }
 
     [Fact]
+    public async Task Activate_WithoutStart_RemembersConnection_AndDoesNotStart()
+    {
+        // 起動時の自動開始を試したあと (データの上限などで止められた場合を含む) は、開始し直さない
+        _monitor.SetConnected(Tethering);
+
+        await _control.ActivateAsync(startIfConnected: false);
+
+        Assert.Equal(0, _worker.StartCount);
+
+        // つなぎ直したときは、これまでどおり開始する
+        ChangeNetworks("自宅の Wi-Fi");
+        ChangeNetworks(Tethering);
+        await TestHelpers.WaitUntilAsync(() => _worker.StartCount == 1);
+    }
+
+    [Fact]
     public async Task Activate_DoesNothing_WhenNotConnected()
     {
         _monitor.SetConnected("自宅の Wi-Fi");

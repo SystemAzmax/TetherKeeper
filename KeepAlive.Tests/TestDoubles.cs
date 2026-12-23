@@ -139,8 +139,14 @@ internal sealed class FakeNetworkMonitor : INetworkMonitor
 
     public IReadOnlyList<ConnectedNetwork> GetConnectedNetworks() => _networks;
 
-    public ConnectionCost? GetInternetConnectionCost() =>
-        _throwOnCost ? throw new InvalidOperationException("cost boom") : _cost;
+    /// <summary>設定すると、課金の状態の取得は、これが開くまで待つ (取得に時間がかかる場合を試すため)。</summary>
+    public ManualResetEventSlim? CostGate { get; set; }
+
+    public ConnectionCost? GetInternetConnectionCost()
+    {
+        CostGate?.Wait(TimeSpan.FromSeconds(10));
+        return _throwOnCost ? throw new InvalidOperationException("cost boom") : _cost;
+    }
 
     /// <summary>課金の状態を変える。<paramref name="notify"/> が true なら変化を通知する。</summary>
     public void SetCost(ConnectionCost? cost, bool notify = true)
@@ -166,9 +172,16 @@ internal sealed class FakeKeepAliveWorker : IKeepAliveWorker
 {
     private int _startCount;
     private int _stopCount;
-    private volatile bool _isRunning;
+    private readonly object _gate = new();
+    private long _runId;
+    private long? _currentRunId;
 
-    public bool IsRunning => _isRunning;
+    public bool IsRunning => CurrentRunId is not null;
+
+    public long? CurrentRunId
+    {
+        get { lock (_gate) return _currentRunId; }
+    }
 
     public int StartCount => Volatile.Read(ref _startCount);
 
@@ -186,20 +199,36 @@ internal sealed class FakeKeepAliveWorker : IKeepAliveWorker
     public event EventHandler<AutoStopReason>? AutoStopped;
 #pragma warning restore CS0067
 
+    /// <summary>
+    /// false にすると、<see cref="StopAsync"/> は呼ばれた回数を数えるだけで止めない (停止に時間がかかっている間を試すため)。
+    /// </summary>
+    public bool StopTakesEffect { get; set; } = true;
+
     /// <summary>通信が 1 回完了したことにする。</summary>
     public void RaiseResult(KeepAliveResult result) => ResultReceived?.Invoke(this, result);
+
+    /// <summary>止めるが、停止の通知は出さない (あとで <see cref="RaiseStateChanged"/> で出す)。</summary>
+    public void StopWithoutNotification()
+    {
+        lock (_gate) _currentRunId = null;
+    }
+
+    /// <summary>開始・停止の通知を出す (遅れて届いた通知を試すため)。</summary>
+    public void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 
     public void Start()
     {
         Interlocked.Increment(ref _startCount);
-        _isRunning = true;
+        lock (_gate) _currentRunId ??= ++_runId;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public Task StopAsync()
     {
         Interlocked.Increment(ref _stopCount);
-        _isRunning = false;
+        if (!StopTakesEffect)
+            return Task.CompletedTask;
+        lock (_gate) _currentRunId = null;
         StateChanged?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;
     }

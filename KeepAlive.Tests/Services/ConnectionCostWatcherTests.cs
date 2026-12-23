@@ -277,6 +277,95 @@ public sealed class ConnectionCostWatcherTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_RightAfterNetworkChange_DoesNotStopWithPreviousNetworkState()
+    {
+        await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
+        _monitor.SetCost(Over, notify: false);
+        await _watcher.ActivateAsync();
+
+        // 上限を超えた接続から、上限の無い接続に切り替えた直後 (取り直す前) に開始する
+        _monitor.SetCost(Metered);
+        _worker.Start();
+
+        // 前の接続の「上限超え」では止めず、取り直した新しい接続の状態で決める
+        Assert.True(_worker.IsRunning);
+        await TestHelpers.WaitUntilAsync(() => _watcher.Current == Metered);
+        await Task.Delay(100);
+        Assert.True(_worker.IsRunning);
+        Assert.Equal(0, _worker.StopCount);
+        Assert.Empty(Alerts);
+    }
+
+    [Fact]
+    public async Task Start_RightAfterNetworkChange_StopsAfterRefresh_WhenNewNetworkIsOver()
+    {
+        await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
+        _monitor.SetCost(Metered, notify: false);
+        await _watcher.ActivateAsync();
+
+        _monitor.SetCost(Over);
+        _worker.Start();
+
+        await TestHelpers.WaitUntilAsync(() => !_worker.IsRunning && Alerts.Length == 1);
+        Assert.True(Alerts[0].Stopped);
+    }
+
+    [Fact]
+    public async Task StopNotificationArrivingAfterNextStart_DoesNotSuppressAlerts()
+    {
+        _monitor.SetCost(Roaming, notify: false);
+        await _watcher.ActivateAsync();
+        _worker.Start();
+        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 1);
+
+        // 停止の通知が出る前に、次の動作が始まる
+        _worker.StopWithoutNotification();
+        _worker.Start();
+        await TestHelpers.WaitUntilAsync(() => Alerts.Length == 2);
+
+        // 遅れて届いた前の動作の停止の通知では、何もしない
+        _worker.RaiseStateChanged();
+        await Task.Delay(100);
+        Assert.Equal(2, Alerts.Length);
+        Assert.True(_worker.IsRunning);
+    }
+
+    [Fact]
+    public async Task OverDataLimit_StopsAndAlertsOnlyOncePerRun()
+    {
+        await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
+        _monitor.SetCost(Over, notify: false);
+        await _watcher.ActivateAsync();
+
+        // 停止に時間がかかっている間に、1 分ごとの取り直しも上限超えを見つける
+        _worker.StopTakesEffect = false;
+        _worker.Start();
+        Assert.Equal(1, _worker.StopCount);
+        _time.Advance(CheckInterval);
+        await Task.Delay(100);
+
+        Assert.Equal(1, _worker.StopCount);
+        var alert = Assert.Single(Alerts);
+        Assert.True(alert.Stopped);
+    }
+
+    [Fact]
+    public async Task Dispose_DuringRefresh_DoesNotNotify()
+    {
+        using var gate = new ManualResetEventSlim(false);
+        _monitor.SetCost(Roaming, notify: false);
+        _monitor.CostGate = gate;
+
+        var activating = _watcher.ActivateAsync();
+        _watcher.Dispose();
+        gate.Set();
+        await activating;
+
+        Assert.Null(_watcher.Current);
+        Assert.Equal(0, Volatile.Read(ref _changedCount));
+    }
+
+    [Fact]
     public async Task OverDataLimitByPlanUsage_StopsWorker()
     {
         await _settings.SaveAsync(_settings.Current with { StopOnWindowsDataLimit = true });
