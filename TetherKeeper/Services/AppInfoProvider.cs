@@ -36,31 +36,13 @@ namespace TetherKeeper.Services
         public static string GetProductName() => AppDisplayName.GetCurrent();
 
         /// <summary>
-        /// アプリのバージョンと、ストア版（パッケージあり）かどうかを取得します。
-        /// ストア版はパッケージのバージョン、exe 版はアセンブリのバージョンを返します。
-        /// どちらも csproj の ApplicationDisplayVersion から作られます（docs/BuildGuide.md を参照）。
+        /// アプリのバージョンを取得します。
+        /// csproj の ApplicationDisplayVersion から作られるアセンブリのバージョンで、
+        /// MSIX のバージョンと同じです（docs/BuildGuide.md を参照）。
         /// </summary>
-        /// <returns>バージョンと、ストア版かどうか。</returns>
-        public static (Version Version, bool IsPackaged) GetVersion()
-        {
-#if WINDOWS
-            try
-            {
-                var version = Windows.ApplicationModel.Package.Current.Id.Version;
-                return (
-                    new Version(version.Major, version.Minor, version.Build, version.Revision),
-                    true);
-            }
-            catch (Exception)
-            {
-                // exe 版（パッケージなし）では Package.Current を使えないため、
-                // アセンブリのバージョンを使う
-            }
-#endif
-            var assemblyVersion = typeof(AppInfoProvider).Assembly.GetName().Version
-                ?? new Version(0, 0, 0, 0);
-            return (assemblyVersion, false);
-        }
+        /// <returns>アプリのバージョン。</returns>
+        public static Version GetVersion() =>
+            typeof(AppInfoProvider).Assembly.GetName().Version ?? new Version(0, 0, 0, 0);
 
         /// <summary>
         /// 「このアプリについて」の本文を作成します。
@@ -68,14 +50,12 @@ namespace TetherKeeper.Services
         /// <returns>アプリ名・バージョン・著作権表記を含む本文。</returns>
         public static string CreateAboutMessage()
         {
-            var (version, isPackaged) = GetVersion();
             var copyright = typeof(AppInfoProvider).Assembly
                 .GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
 
             return AppAboutInfo.CreateMessage(
                 GetProductName(),
-                version,
-                isPackaged,
+                GetVersion(),
                 copyright);
         }
     }

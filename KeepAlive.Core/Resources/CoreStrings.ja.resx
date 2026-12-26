@@ -89,14 +89,8 @@
   <data name="Weekly_None" xml:space="preserve">
     <value>なし</value>
   </data>
-  <data name="About_StoreEdition" xml:space="preserve">
-    <value>ストア版</value>
-  </data>
-  <data name="About_ExeEdition" xml:space="preserve">
-    <value>exe 版</value>
-  </data>
   <data name="About_Version" xml:space="preserve">
-    <value>バージョン {0}（{1}）</value>
+    <value>バージョン {0}</value>
   </data>
   <data name="AutoStop_PastTime" xml:space="preserve">
     <value>現在より後の日時を指定してください。</value>

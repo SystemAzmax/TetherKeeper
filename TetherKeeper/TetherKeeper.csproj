@@ -26,8 +26,8 @@
 		<ApplicationId>com.companyname.tetherkeeper</ApplicationId>
 
 		<!-- Versions
-		     exe 版とストア版のバージョンは、ApplicationDisplayVersion の 1 か所で決める。
-		     Windows では、ApplicationDisplayVersion が exe のバージョン (1.0.0 → 1.0.0.0) になり、
+		     アプリのバージョンは、ApplicationDisplayVersion の 1 か所で決める。
+		     Windows では、ApplicationDisplayVersion がアセンブリのバージョン (1.0.0 → 1.0.0.0) になり、
 		     「ApplicationDisplayVersion.ApplicationVersion」が MSIX のバージョン (1.0.0.0) になる。
 		     ストアに提出するパッケージは 4 つ目の数字を 0 にする必要があるため、ApplicationVersion は 0 のままにし、
 		     リリースのときは ApplicationDisplayVersion を上げる (docs/BuildGuide.md の「バージョンの上げ方」を参照) -->

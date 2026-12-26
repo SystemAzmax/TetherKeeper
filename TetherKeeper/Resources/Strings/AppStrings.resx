@@ -114,7 +114,7 @@
     <value>Not run yet</value>
   </data>
   <data name="App_Started" xml:space="preserve">
-    <value>{0} {1} ({2}) started.</value>
+    <value>{0} {1} started.</value>
   </data>
   <data name="Next_Running" xml:space="preserve">
     <value>Running…</value>

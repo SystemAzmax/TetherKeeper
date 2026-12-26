@@ -83,13 +83,13 @@
 ## バージョンの上げ方
 
 バージョンは、`TetherKeeper\TetherKeeper.csproj` の `ApplicationDisplayVersion` の 1 か所で決めます。
-MAUI のビルドが、ここから exe 版とストア版（MSIX）の両方のバージョンを作るため、2 つの版はいつも同じバージョンになります。
+MAUI のビルドが、ここからアセンブリと MSIX の両方のバージョンを作るため、画面に出るバージョンと MSIX のバージョンはいつも同じになります。
 Microsoft Store で最初に公開するバージョンは `1.0.0` です。
 
 | | 作られるバージョン | `ApplicationDisplayVersion` が `1.0.0` のとき |
 | --- | --- | --- |
-| exe 版 | アセンブリのバージョン（`ApplicationDisplayVersion`） | `1.0.0.0` |
-| ストア版（MSIX） | `Package.appxmanifest` の `Identity` の `Version`（`ApplicationDisplayVersion.ApplicationVersion`） | `1.0.0.0` |
+| アセンブリ（画面とログに表示） | `ApplicationDisplayVersion` | `1.0.0.0` |
+| MSIX | `Package.appxmanifest` の `Identity` の `Version`（`ApplicationDisplayVersion.ApplicationVersion`） | `1.0.0.0` |
 
 - リリースのときは、`ApplicationDisplayVersion` を上げます（例: `1.0.0` → `1.1.0`）。
 - `ApplicationVersion` は `0` のままにします。ストアに提出するパッケージは、4 つ目の数字（リビジョン）を 0 にする必要があるためです。

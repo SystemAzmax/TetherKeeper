@@ -179,12 +179,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         _initialized = true;
 
-        var (version, isPackaged) = AppInfoProvider.GetVersion();
         _log.Info(Text.Format(
             AppStrings.App_Started,
             AppDisplayName.GetCurrent(),
-            AppAboutInfo.FormatVersion(version),
-            isPackaged ? CoreStrings.About_StoreEdition : CoreStrings.About_ExeEdition));
+            AppAboutInfo.FormatVersion(AppInfoProvider.GetVersion())));
         var settings = await _settings.LoadAsync();
         await _dataUsage.LoadAsync();
         RefreshAll();

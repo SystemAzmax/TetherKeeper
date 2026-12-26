@@ -114,7 +114,7 @@
     <value>まだ実行していません</value>
   </data>
   <data name="App_Started" xml:space="preserve">
-    <value>{0} {1}（{2}）を起動しました。</value>
+    <value>{0} {1} を起動しました。</value>
   </data>
   <data name="Next_Running" xml:space="preserve">
     <value>実行中…</value>
