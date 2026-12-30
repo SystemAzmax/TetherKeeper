@@ -278,7 +278,7 @@
                    Margin="0,4,0,0" />
 
             <!-- アプリの情報 -->
-            <Label Text="{x:Static res:AppStrings.Settings_AppInfo}" Style="{StaticResource FieldLabel}" Margin="0,16,0,0" />
+            <Label Text="{x:Static res:AppStrings.Settings_AppInfo}" Style="{StaticResource SectionLabel}" />
             <!-- ボタンの幅をそろえて 3 つずつ並べる。画面の幅が足りなければ、文字が切れないように列を減らす -->
             <views:UniformWrapLayout MaxColumns="3" Spacing="8" HorizontalOptions="Start">
                 <Button Text="{x:Static res:AppStrings.Settings_About}"

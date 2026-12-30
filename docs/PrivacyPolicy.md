@@ -123,9 +123,9 @@ The destinations and the content of the traffic are as follows.
 The app stores the following information on your PC so that it can work.
 This information is never sent to the developer.
 
-- Settings, such as the method, destinations, interval, data limit, the scheduled stop time, and the name of the network used to start and stop automatically
+- Settings, such as the method, destinations, interval, data limit, the scheduled stop time, and the names of the networks used to start and stop automatically
 - The total data usage
-- Activity logs. They include the results of each run, the destination, the name of the network adapter used to measure data usage, the name of the network used to start or stop automatically, the name of the connection the app notified you about (data limit or roaming), and error details.
+- Activity logs. They include the results of each run, the destination, the name of the network adapter used to measure data usage, the names of the networks used to start or stop automatically, the name of the connection the app notified you about (data limit or roaming), and error details.
   Error details may include file locations, which may contain your Windows user name.
   Logs older than 30 days are deleted automatically
 - The history of results (the time, whether it succeeded, the method, the destination, the response time, and error details). It is used to count failures by time of day. History older than 30 days is deleted automatically.
@@ -134,7 +134,7 @@ This information is never sent to the developer.
 The app counts data usage on your PC from the amount of data sent and received by the network adapter. It does not read the content of any traffic.
 
 If you use "Start when connected to any of the specified networks and stop when connected to none of them", the app reads the names of the networks your PC is connected to (such as Wi-Fi network names (SSIDs)) from Windows.
-The app uses these names only to show the list on the Settings screen and to check whether your PC is connected to the specified network. It saves only the network names you choose or enter. The app does not use location information.
+The app uses these names only to show the list on the Settings screen and to check whether your PC is connected to any of the specified networks. It saves only the network names you choose or enter. The app does not use location information.
 
 For the connection used for the internet, the app reads its name and the cost information that Windows has (whether the connection is metered, whether it is near or over the data limit, whether it is roaming, and the data limit and usage that Windows knows) from Windows.
 The app uses this information only to show it on the Monitor screen and in the tray menu, to notify you, and to stop the keep-alive when the data limit is exceeded (if you turn this on in the settings). It doesn't save this information (what the app notified you about is written to the activity log).

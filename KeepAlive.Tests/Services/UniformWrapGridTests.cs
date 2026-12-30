@@ -32,6 +32,21 @@ public class UniformWrapGridTests
             Assert.Equal((i % columns * (50 + spacing), i / columns * (20 + spacing)), grid.GetPosition(i));
     }
 
+    [Fact]
+    public void Positions_FillEachRowFromLeft()
+    {
+        // 6 つを 3 列と 2 列に並べた位置を、計算式ではなく値で確かめる
+        var threeColumns = new UniformWrapGrid(166, 50, 20, count: 6, maxColumns: 3, spacing: 8);
+        var twoColumns = new UniformWrapGrid(165, 50, 20, count: 6, maxColumns: 3, spacing: 8);
+
+        Assert.Equal(
+            [(0, 0), (58, 0), (116, 0), (0, 28), (58, 28), (116, 28)],
+            Enumerable.Range(0, 6).Select(threeColumns.GetPosition));
+        Assert.Equal(
+            [(0, 0), (58, 0), (0, 28), (58, 28), (0, 56), (58, 56)],
+            Enumerable.Range(0, 6).Select(twoColumns.GetPosition));
+    }
+
     [Theory]
     [InlineData(6, 3, 2)]
     [InlineData(2, 2, 1)] // 子が上限より少なければ、子の数だけ並べる
@@ -49,6 +64,18 @@ public class UniformWrapGridTests
         var grid = new UniformWrapGrid(200, 0, 0, count: 0, maxColumns: 3, spacing: 8);
 
         Assert.Equal((0d, 0d), (grid.Width, grid.Height));
+    }
+
+    [Fact]
+    public void GetPosition_WithoutColumns_DoesNotDivideByZero()
+    {
+        // 子が無いときに計算したものと、一度も計算していないもの (既定値)
+        var noChildren = new UniformWrapGrid(200, 50, 20, count: 0, maxColumns: 3, spacing: 8);
+        var notCalculated = default(UniformWrapGrid);
+
+        Assert.Equal((0d, 0d), noChildren.GetPosition(0));
+        Assert.Equal((0d, 0d), noChildren.GetPosition(5));
+        Assert.Equal((0d, 0d), notCalculated.GetPosition(5));
     }
 
     [Fact]

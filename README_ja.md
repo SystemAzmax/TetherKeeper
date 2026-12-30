@@ -140,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   │                        NetworkAutoControl（接続中のネットワークに応じた開始・停止）
 │   │                        AutoStopScheduler（自動停止の予約と解除）
 │   │                        ResultHistory / ResultCsv（通信の結果の履歴の記録・集計・書き出し）
-│   │                        AppDisplayName（日本語名と英語名の切り替え）/ AppAboutInfo（「このアプリについて」の本文）
+│   │                        AppDisplayName（日本語名と英語名の切り替え）/ AppAboutInfo（「このアプリについて」の本文と、「アプリの情報」のボタンが開くページの URL）
 │   │                        AppLanguageStartup（設定で選んだ表示言語を起動時に反映）
 │   ├─ Strategies            Ping / HttpHead / TcpConnect の各 KeepAliveStrategy
 │   ├─ Configuration         DI 登録（AddKeepAliveCore）と KeepAliveOptions
@@ -160,16 +160,15 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 ├─ tools/notices             ThirdPartyNotices.txt を作るスクリプト
 ├─ tools/StoreScreenshots    ストア登録情報のスクリーンショットを作るスクリプト
 ├─ docs/UserGuide_ja.md      使い方ガイド（英語版は UserGuide.md）
+├─ docs/ReleaseNotes_ja.md   リリースノート（英語版は ReleaseNotes.md）
 ├─ docs/PrivacyPolicy.md     プライバシーポリシー
-├─ docs/BuildGuide.md        アプリ名・バージョン・ライセンス表示・ストアのスクリーンショットの扱い
+├─ docs/BuildGuide.md        アプリ名・バージョン・リリースノート・ライセンス表示・ストアのスクリーンショットの扱い
 ├─ docs/StoreListing.md      Microsoft Store の申請で Partner Center に入れる内容
-├─ docs/設計判断.md           方式比較・スリープ時の挙動・フレームワーク選定
-└─ docs/今後の機能候補.md     今後実装を検討する機能と改善点
+└─ docs/設計判断.md           方式比較・スリープ時の挙動・フレームワーク選定
 ```
 
 設計の背景と、指示書との差異（.NET 10 を採用した理由など）は [docs/設計判断.md](docs/設計判断.md) にまとめています。
-アプリ名（日本語名と英語名）、バージョンの上げ方、ライセンス表示の更新は [docs/BuildGuide.md](docs/BuildGuide.md) にまとめています。
-今後実装を検討する機能は [docs/今後の機能候補.md](docs/今後の機能候補.md) にまとめています。
+アプリ名（日本語名と英語名）、バージョンの上げ方、リリースノートの書き方、ライセンス表示の更新は [docs/BuildGuide.md](docs/BuildGuide.md) にまとめています。
 
 ## 通信方式を追加するには
 

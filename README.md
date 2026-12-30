@@ -33,7 +33,7 @@ The app's screens are in English or Japanese. By default they follow the Windows
 - Runs in the notification area (system tray) ("×" moves the app to the tray. To exit, use the "Exit" button on the screen or the tray menu). The tray menu shows the current status and lets you run now and schedule an auto stop
 - Log files (one file per day, kept for 30 days)
 - "History" screen: counts failures by time of day for the last 24 hours, 7 days, or 30 days, and exports the results to CSV (the results are recorded separately from the logs, one CSV file per day, kept for 30 days)
-- "App information" on the "Settings" screen shows About this app (version), License information, the User guide, the release notes, the developer's other apps, and the ratings page in the Microsoft Store
+- "App information" on the "Settings" screen has six buttons: About this app (version), License information, User guide, Release notes, More apps (the developer's other apps), and Rate this app (opens the ratings page in the Microsoft Store)
 
 For details on each setting and troubleshooting, see the [User Guide](docs/UserGuide.md).
 For how the app handles personal information and the network traffic it sends, see the [Privacy Policy](docs/PrivacyPolicy.md).
@@ -141,7 +141,7 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   │                        NetworkAutoControl (starts and stops depending on the connected network)
 │   │                        AutoStopScheduler (schedules and cancels the auto stop)
 │   │                        ResultHistory / ResultCsv (records, counts, and exports the history of results)
-│   │                        AppDisplayName (switches between the Japanese and English names) / AppAboutInfo (text for "About this app")
+│   │                        AppDisplayName (switches between the Japanese and English names) / AppAboutInfo (text for "About this app" and URLs of the pages opened from "App information")
 │   │                        AppLanguageStartup (applies the language chosen in the settings at startup)
 │   ├─ Strategies            KeepAliveStrategy for Ping / HttpHead / TcpConnect
 │   ├─ Configuration         DI registration (AddKeepAliveCore) and KeepAliveOptions
@@ -161,15 +161,15 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 ├─ tools/notices             Script that creates ThirdPartyNotices.txt
 ├─ tools/StoreScreenshots    Script that creates the screenshots for the Store listing
 ├─ docs/UserGuide.md         User guide (Japanese version: UserGuide_ja.md)
+├─ docs/ReleaseNotes.md      Release notes (Japanese version: ReleaseNotes_ja.md)
 ├─ docs/PrivacyPolicy.md     Privacy policy
-├─ docs/BuildGuide.md        App names, versions, license notices, and Store screenshots (in Japanese)
+├─ docs/BuildGuide.md        App names, versions, release notes, license notices, and Store screenshots (in Japanese)
 ├─ docs/StoreListing.md      Content to enter in Partner Center for the Microsoft Store submission (in Japanese, with English listing text)
-├─ docs/設計判断.md           Design decisions (in Japanese)
-└─ docs/今後の機能候補.md     Feature ideas (in Japanese)
+└─ docs/設計判断.md           Design decisions (in Japanese)
 ```
 
 The background of the design is described in [docs/設計判断.md](docs/設計判断.md) (in Japanese).
-How to handle the app names (Japanese and English), raise the version, and update the license notices is described in [docs/BuildGuide.md](docs/BuildGuide.md) (in Japanese).
+How to handle the app names (Japanese and English), raise the version, write the release notes, and update the license notices is described in [docs/BuildGuide.md](docs/BuildGuide.md) (in Japanese).
 
 ## Adding a Method
 

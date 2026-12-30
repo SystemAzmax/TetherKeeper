@@ -49,9 +49,14 @@ public readonly record struct UniformWrapGrid
     /// <summary>全体の高さ。</summary>
     public double Height => TotalLength(Rows, CellHeight);
 
-    /// <summary><paramref name="index"/> 番目 (0 から) の子の、左上の位置。</summary>
+    /// <summary>
+    /// <paramref name="index"/> 番目 (0 から) の子の、左上の位置。
+    /// 子が無い (列の数が 0) ときは、0 で割らないよう、すべて左上の端とする。
+    /// </summary>
     public (double X, double Y) GetPosition(int index) =>
-        (index % Columns * (CellWidth + Spacing), index / Columns * (CellHeight + Spacing));
+        Columns == 0
+            ? (0, 0)
+            : (index % Columns * (CellWidth + Spacing), index / Columns * (CellHeight + Spacing));
 
     private double TotalLength(int cells, double cellLength) =>
         cells == 0 ? 0 : (cells * cellLength) + ((cells - 1) * Spacing);

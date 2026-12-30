@@ -74,6 +74,10 @@ internal sealed class UniformWrapLayoutManager(UniformWrapLayout layout) : Layou
 
     public override Size ArrangeChildren(Rect bounds)
     {
+        // 測る前に並べることがある (大きさが 0 の場所では、MAUI が測るのを飛ばす)。そのときは、並べる大きさで測る
+        if (_grid.Columns == 0)
+            Measure(bounds.Width, bounds.Height);
+
         var padding = Layout.Padding;
         var index = 0;
         foreach (var child in VisibleChildren())
