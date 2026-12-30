@@ -52,12 +52,11 @@ public partial class LocalizationTests
     [InlineData("TetherKeeper/Resources/Strings/AppStrings")]
     public void UiStrings_AllLanguages_HaveSameKeysAndPlaceholdersAsEnglish(string baseName)
     {
-        var root = FindRepositoryRoot();
-        var english = LoadResx(Path.Combine(root, baseName + ".resx"));
+        var english = LoadResx(TestRepository.GetPath(baseName + ".resx"));
 
         foreach (var language in AppLanguages.Supported.Where(l => l.Code != AppLanguages.DefaultCode))
         {
-            var translated = LoadResx(Path.Combine(root, $"{baseName}.{language.Code}.resx"));
+            var translated = LoadResx(TestRepository.GetPath($"{baseName}.{language.Code}.resx"));
             Assert.Equal(english.Keys.Order(), translated.Keys.Order());
             foreach (var (key, text) in english)
             {
@@ -70,18 +69,6 @@ public partial class LocalizationTests
     private static Dictionary<string, string> LoadResx(string path) =>
         XDocument.Load(path).Root!.Elements("data")
             .ToDictionary(e => (string)e.Attribute("name")!, e => (string?)e.Element("value") ?? string.Empty);
-
-    /// <summary>リポジトリのルート (テストの出力フォルダからさかのぼって、TetherKeeper.slnx のあるフォルダ)。</summary>
-    private static string FindRepositoryRoot()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "TetherKeeper.slnx")))
-                return directory.FullName;
-        }
-
-        throw new InvalidOperationException("TetherKeeper.slnx が見つかりません。");
-    }
 
     [Fact]
     public void DayNames_HaveSevenDaysInEachLanguage()

@@ -314,6 +314,24 @@
   <data name="Settings_UserGuideTip" xml:space="preserve">
     <value>使い方ガイドを Web ブラウザーで開きます。</value>
   </data>
+  <data name="Settings_ReleaseNotes" xml:space="preserve">
+    <value>リリースノート</value>
+  </data>
+  <data name="Settings_ReleaseNotesTip" xml:space="preserve">
+    <value>これまでのバージョンの変更点を Web ブラウザーで表示します。</value>
+  </data>
+  <data name="Settings_MoreApps" xml:space="preserve">
+    <value>ほかのアプリ</value>
+  </data>
+  <data name="Settings_MoreAppsTip" xml:space="preserve">
+    <value>このアプリの開発者が作ったほかのアプリを Web ブラウザーで表示します。</value>
+  </data>
+  <data name="Settings_RateApp" xml:space="preserve">
+    <value>アプリを評価する</value>
+  </data>
+  <data name="Settings_RateAppTip" xml:space="preserve">
+    <value>Microsoft Store の評価とレビューの画面を開きます。</value>
+  </data>
   <data name="Method_PingDescription" xml:space="preserve">
     <value>通信量が最小。管理者権限は不要です。ICMP を遮断するネットワークでは失敗します。</value>
   </data>
@@ -385,6 +403,33 @@
   </data>
   <data name="UserGuide_OpenFailed" xml:space="preserve">
     <value>使い方ガイドを開けませんでした。
+
+URL: {0}
+詳細: {1}</value>
+  </data>
+  <data name="ReleaseNotes_OpenFailedLog" xml:space="preserve">
+    <value>リリースノートを開けませんでした: {0}</value>
+  </data>
+  <data name="ReleaseNotes_OpenFailed" xml:space="preserve">
+    <value>リリースノートを開けませんでした。
+
+URL: {0}
+詳細: {1}</value>
+  </data>
+  <data name="MoreApps_OpenFailedLog" xml:space="preserve">
+    <value>ほかのアプリのページを開けませんでした: {0}</value>
+  </data>
+  <data name="MoreApps_OpenFailed" xml:space="preserve">
+    <value>ほかのアプリのページを開けませんでした。
+
+URL: {0}
+詳細: {1}</value>
+  </data>
+  <data name="RateApp_OpenFailedLog" xml:space="preserve">
+    <value>Microsoft Store の評価の画面を開けませんでした: {0}</value>
+  </data>
+  <data name="RateApp_OpenFailed" xml:space="preserve">
+    <value>Microsoft Store の評価の画面を開けませんでした。
 
 URL: {0}
 詳細: {1}</value>

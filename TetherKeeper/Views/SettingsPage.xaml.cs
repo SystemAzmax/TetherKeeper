@@ -93,7 +93,69 @@ public partial class SettingsPage : ContentPage
     /// <param name="e">イベント引数。</param>
     private async void OnUserGuideButtonClick(object? sender, EventArgs e)
     {
-        var url = AppInfoProvider.UserGuideUrl;
+        await OpenPageAsync(
+            AppInfoProvider.UserGuideUrl,
+            AppStrings.Settings_UserGuide,
+            AppStrings.UserGuide_OpenFailed,
+            AppStrings.UserGuide_OpenFailedLog);
+    }
+
+    /// <summary>
+    /// 「リリースノート」ボタンのクリックイベントを処理します。
+    /// 表示言語のリリースノートを、既定のブラウザーで開きます。
+    /// </summary>
+    /// <param name="sender">イベント発生元。</param>
+    /// <param name="e">イベント引数。</param>
+    private async void OnReleaseNotesButtonClick(object? sender, EventArgs e)
+    {
+        await OpenPageAsync(
+            AppInfoProvider.ReleaseNotesUrl,
+            AppStrings.Settings_ReleaseNotes,
+            AppStrings.ReleaseNotes_OpenFailed,
+            AppStrings.ReleaseNotes_OpenFailedLog);
+    }
+
+    /// <summary>
+    /// 「ほかのアプリ」ボタンのクリックイベントを処理します。
+    /// 開発者のほかのアプリを紹介するページを、既定のブラウザーで開きます。
+    /// </summary>
+    /// <param name="sender">イベント発生元。</param>
+    /// <param name="e">イベント引数。</param>
+    private async void OnMoreAppsButtonClick(object? sender, EventArgs e)
+    {
+        await OpenPageAsync(
+            AppInfoProvider.MoreAppsUrl,
+            AppStrings.Settings_MoreApps,
+            AppStrings.MoreApps_OpenFailed,
+            AppStrings.MoreApps_OpenFailedLog);
+    }
+
+    /// <summary>
+    /// 「アプリを評価する」ボタンのクリックイベントを処理します。
+    /// Microsoft Store の、このアプリの評価とレビューの画面を開きます。
+    /// </summary>
+    /// <param name="sender">イベント発生元。</param>
+    /// <param name="e">イベント引数。</param>
+    private async void OnRateAppButtonClick(object? sender, EventArgs e)
+    {
+        await OpenPageAsync(
+            AppInfoProvider.StoreReviewUrl,
+            AppStrings.Settings_RateApp,
+            AppStrings.RateApp_OpenFailed,
+            AppStrings.RateApp_OpenFailedLog);
+    }
+
+    /// <summary>
+    /// ページを、既定のブラウザーか Microsoft Store アプリで開きます。
+    /// 開けなかったときは、ログに書いて、メッセージを表示します。
+    /// </summary>
+    /// <param name="url">開くページの URL。AppInfoProvider が作ったものだけを渡します。</param>
+    /// <param name="title">メッセージのタイトル（ボタンの名前）。</param>
+    /// <param name="openFailedFormat">開けなかったときのメッセージの書式。{0} に URL、{1} に理由が入ります。</param>
+    /// <param name="openFailedLogFormat">開けなかったときのログの書式。{0} に理由が入ります。</param>
+    /// <returns>開き終えるか、メッセージのダイアログを閉じるまで待つタスク。</returns>
+    private async Task OpenPageAsync(string url, string title, string openFailedFormat, string openFailedLogFormat)
+    {
         try
         {
             System.Diagnostics.Process.Start(
@@ -101,10 +163,8 @@ public partial class SettingsPage : ContentPage
         }
         catch (Exception ex)
         {
-            _log.Error(Text.Format(AppStrings.UserGuide_OpenFailedLog, ex.Message));
-            await ShowMessageAsync(
-                AppStrings.Settings_UserGuide,
-                Text.Format(AppStrings.UserGuide_OpenFailed, url, ex.Message));
+            _log.Error(Text.Format(openFailedLogFormat, ex.Message));
+            await ShowMessageAsync(title, Text.Format(openFailedFormat, url, ex.Message));
         }
     }
 

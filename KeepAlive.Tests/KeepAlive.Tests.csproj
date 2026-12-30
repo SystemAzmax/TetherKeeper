@@ -25,4 +25,10 @@
     <ProjectReference Include="..\KeepAlive.Infrastructure\KeepAlive.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- 「アプリの情報」のボタンが開くページの URL を確かめる。
+       テストから参照できないプロジェクト (MAUI の Windows 版) にあるため、UI に依存しないこのファイルだけを取り込む -->
+  <ItemGroup>
+    <Compile Include="..\TetherKeeper\Services\AppInfoProvider.cs" Link="TetherKeeper\AppInfoProvider.cs" />
+  </ItemGroup>
+
 </Project>

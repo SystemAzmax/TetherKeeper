@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TetherKeeper.ViewModels"
+             xmlns:views="clr-namespace:TetherKeeper.Views"
              xmlns:res="clr-namespace:TetherKeeper.Resources.Strings"
              xmlns:models="clr-namespace:KeepAlive.Core.Models;assembly=KeepAlive.Core"
              x:Class="TetherKeeper.Views.SettingsPage"
@@ -278,18 +279,33 @@
 
             <!-- アプリの情報 -->
             <Label Text="{x:Static res:AppStrings.Settings_AppInfo}" Style="{StaticResource FieldLabel}" Margin="0,16,0,0" />
-            <Button Text="{x:Static res:AppStrings.Settings_About}"
-                    Style="{StaticResource InfoButton}"
-                    Clicked="OnAboutButtonClick"
-                    ToolTipProperties.Text="{x:Static res:AppStrings.Settings_AboutTip}" />
-            <Button Text="{x:Static res:AppStrings.Settings_Licenses}"
-                    Style="{StaticResource InfoButton}"
-                    Clicked="OnThirdPartyNoticesButtonClick"
-                    ToolTipProperties.Text="{x:Static res:AppStrings.Settings_LicensesTip}" />
-            <Button Text="{x:Static res:AppStrings.Settings_UserGuide}"
-                    Style="{StaticResource InfoButton}"
-                    Clicked="OnUserGuideButtonClick"
-                    ToolTipProperties.Text="{x:Static res:AppStrings.Settings_UserGuideTip}" />
+            <!-- ボタンの幅をそろえて 3 つずつ並べる。画面の幅が足りなければ、文字が切れないように列を減らす -->
+            <views:UniformWrapLayout MaxColumns="3" Spacing="8" HorizontalOptions="Start">
+                <Button Text="{x:Static res:AppStrings.Settings_About}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnAboutButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_AboutTip}" />
+                <Button Text="{x:Static res:AppStrings.Settings_Licenses}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnThirdPartyNoticesButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_LicensesTip}" />
+                <Button Text="{x:Static res:AppStrings.Settings_UserGuide}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnUserGuideButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_UserGuideTip}" />
+                <Button Text="{x:Static res:AppStrings.Settings_ReleaseNotes}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnReleaseNotesButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_ReleaseNotesTip}" />
+                <Button Text="{x:Static res:AppStrings.Settings_MoreApps}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnMoreAppsButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_MoreAppsTip}" />
+                <Button Text="{x:Static res:AppStrings.Settings_RateApp}"
+                        Style="{StaticResource InfoButton}"
+                        Clicked="OnRateAppButtonClick"
+                        ToolTipProperties.Text="{x:Static res:AppStrings.Settings_RateAppTip}" />
+            </views:UniformWrapLayout>
         </VerticalStackLayout>
     </ScrollView>
 

@@ -33,7 +33,7 @@ The app's screens are in English or Japanese. By default they follow the Windows
 - Runs in the notification area (system tray) ("×" moves the app to the tray. To exit, use the "Exit" button on the screen or the tray menu). The tray menu shows the current status and lets you run now and schedule an auto stop
 - Log files (one file per day, kept for 30 days)
 - "History" screen: counts failures by time of day for the last 24 hours, 7 days, or 30 days, and exports the results to CSV (the results are recorded separately from the logs, one CSV file per day, kept for 30 days)
-- "App information" on the "Settings" screen shows About this app (version), License information, and the User guide
+- "App information" on the "Settings" screen shows About this app (version), License information, the User guide, the release notes, the developer's other apps, and the ratings page in the Microsoft Store
 
 For details on each setting and troubleshooting, see the [User Guide](docs/UserGuide.md).
 For how the app handles personal information and the network traffic it sends, see the [Privacy Policy](docs/PrivacyPolicy.md).

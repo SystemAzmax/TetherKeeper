@@ -314,6 +314,24 @@
   <data name="Settings_UserGuideTip" xml:space="preserve">
     <value>Opens the user guide in your web browser.</value>
   </data>
+  <data name="Settings_ReleaseNotes" xml:space="preserve">
+    <value>Release notes</value>
+  </data>
+  <data name="Settings_ReleaseNotesTip" xml:space="preserve">
+    <value>Shows what changed in each version in your web browser.</value>
+  </data>
+  <data name="Settings_MoreApps" xml:space="preserve">
+    <value>More apps</value>
+  </data>
+  <data name="Settings_MoreAppsTip" xml:space="preserve">
+    <value>Shows other apps by this app&apos;s developer in your web browser.</value>
+  </data>
+  <data name="Settings_RateApp" xml:space="preserve">
+    <value>Rate this app</value>
+  </data>
+  <data name="Settings_RateAppTip" xml:space="preserve">
+    <value>Opens the ratings and reviews page in the Microsoft Store.</value>
+  </data>
   <data name="Method_PingDescription" xml:space="preserve">
     <value>Uses the least data and doesn&apos;t require administrator rights. Fails on networks that block ICMP.</value>
   </data>
@@ -385,6 +403,33 @@ Details: {1}</value>
   </data>
   <data name="UserGuide_OpenFailed" xml:space="preserve">
     <value>Couldn&apos;t open the user guide.
+
+URL: {0}
+Details: {1}</value>
+  </data>
+  <data name="ReleaseNotes_OpenFailedLog" xml:space="preserve">
+    <value>Couldn&apos;t open the release notes: {0}</value>
+  </data>
+  <data name="ReleaseNotes_OpenFailed" xml:space="preserve">
+    <value>Couldn&apos;t open the release notes.
+
+URL: {0}
+Details: {1}</value>
+  </data>
+  <data name="MoreApps_OpenFailedLog" xml:space="preserve">
+    <value>Couldn&apos;t open the page with the developer&apos;s other apps: {0}</value>
+  </data>
+  <data name="MoreApps_OpenFailed" xml:space="preserve">
+    <value>Couldn&apos;t open the page with the developer&apos;s other apps.
+
+URL: {0}
+Details: {1}</value>
+  </data>
+  <data name="RateApp_OpenFailedLog" xml:space="preserve">
+    <value>Couldn&apos;t open the rating page in the Microsoft Store: {0}</value>
+  </data>
+  <data name="RateApp_OpenFailed" xml:space="preserve">
+    <value>Couldn&apos;t open the rating page in the Microsoft Store.
 
 URL: {0}
 Details: {1}</value>
