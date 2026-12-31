@@ -2,6 +2,19 @@
 
 English | [日本語](ReleaseNotes_ja.md)
 
+## 1.3.0
+
+New features
+
+- Added a "Release notes" button under "App information" on the Settings screen, so you can see what changed in each version.
+- Added a "More apps" button under "App information" that opens a page with other apps from the developer.
+- Added a "Rate this app" button under "App information" that opens the ratings and reviews page in the Microsoft Store.
+
+Improvements
+
+- The buttons under "App information" now have the same width and are arranged side by side. When the window isn't wide enough, they wrap to the next row so that their text isn't cut off.
+- "About this app" now shows only the version number.
+
 ## 1.2.0
 
 New features

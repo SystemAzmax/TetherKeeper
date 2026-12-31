@@ -139,8 +139,9 @@ NuGet パッケージを追加・更新したときや、.NET MAUI・.NET のラ
 - 各節の内容は、`%USERPROFILE%\.nuget\packages\<パッケージ名>\<バージョン>\` にある
   `LICENSE.TXT`、`License.md`、`NOTICE.txt`、`THIRD-PARTY-NOTICES.TXT` などから取っています。
   .NET の節は `microsoft.netcore.app.runtime.win-x64` の `LICENSE.TXT` と `THIRD-PARTY-NOTICES.TXT` です。
-- Microsoft.Extensions のパッケージにはライセンスファイルが無いため、同じリポジトリ（dotnet/dotnet）から作られている
-  .NET のランタイムの `LICENSE.TXT` を載せています。`THIRD-PARTY-NOTICES.TXT` はランタイムと同じ内容です。
+- Microsoft.Extensions と Microsoft.Win32.SystemEvents のパッケージにはライセンスファイルが無いため、同じリポジトリ（dotnet/dotnet）から作られている
+  .NET のランタイムの `LICENSE.TXT` を載せています。System.Numerics.Tensors の `LICENSE.TXT` も、ランタイムと同じ内容です。
+  これらの `THIRD-PARTY-NOTICES.TXT` の内容は、ランタイムのものに含まれています。
 - パッケージにライセンスファイルが無い Microsoft.IO.RecyclableMemoryStream は、
   パッケージを作ったコミットのリポジトリ（microsoft/Microsoft.IO.RecyclableMemoryStream）の LICENSE を
   `tools\notices\licenses` に置いて、そこから取っています。

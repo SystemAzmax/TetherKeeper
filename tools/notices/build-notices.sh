@@ -43,11 +43,12 @@ section() {
   2. .NET Community Toolkit (CommunityToolkit.Mvvm 8.4.2) - MIT License
   3. Microsoft.Extensions（DependencyInjection、Logging など 10.0）- MIT License
   4. Microsoft.IO.RecyclableMemoryStream 3.0.1 - MIT License
-  5. .NET 10（.NET ランタイム 10.0.13）- MIT License
+  5. .NET 10（.NET ランタイム 10.0.16、Microsoft.Win32.SystemEvents 10.0.12、
+     System.Numerics.Tensors 9.0.0）- MIT License
   6. Microsoft Edge WebView2 SDK 1.0.3179.45 - BSD 3-Clause 形式のライセンス
   7. Win2D (Microsoft.Graphics.Win2D 1.4.0) - Microsoft ソフトウェア ライセンス条項
   8. Windows App SDK 1.8（WinUI などの部品）- Microsoft ソフトウェア ライセンス条項
-  9. Windows SDK の .NET 向けプロジェクション (Microsoft.Windows.SDK.NET.Ref 10.0.19041.57)
+  9. Windows SDK の .NET 向けプロジェクション (Microsoft.Windows.SDK.NET.Ref 10.0.19041.87)
      - Microsoft ソフトウェア ライセンス条項
 
 付録として、.NET MAUI、.NET Community Toolkit、Microsoft Edge WebView2 SDK、.NET、
@@ -70,14 +71,15 @@ EOF
   # Microsoft.Extensions のパッケージにはライセンスファイルが無い。
   # .NET ランタイムと同じリポジトリ (dotnet/dotnet) から作られているため、ランタイムの LICENSE.TXT を載せる
   section "3. Microsoft.Extensions (DependencyInjection, Logging, etc. 10.0) - MIT License"
-  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.13/LICENSE.TXT"
+  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT"
 
   # パッケージにライセンスファイルが無いため、パッケージを作ったコミットのリポジトリの LICENSE を置いている
   section "4. Microsoft.IO.RecyclableMemoryStream 3.0.1 - MIT License"
   emit_file "$DL/recyclablememorystream-LICENSE.txt"
 
-  section "5. .NET 10 (.NET Runtime 10.0.13) - MIT License"
-  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.13/LICENSE.TXT"
+  # SystemEvents と Tensors も同じライセンス (著作権表示も同じ) のため、ランタイムの LICENSE.TXT にまとめる
+  section "5. .NET 10 (.NET Runtime 10.0.16, Microsoft.Win32.SystemEvents 10.0.12, System.Numerics.Tensors 9.0.0) - MIT License"
+  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT"
 
   section "6. Microsoft Edge WebView2 SDK 1.0.3179.45 - BSD 3-Clause style license"
   emit_file "$P/microsoft.web.webview2/1.0.3179.45/LICENSE.txt"
@@ -96,7 +98,7 @@ Redistributed under the Microsoft Software License Terms for Microsoft Windows A
 Third-party notices for the Windows App SDK are included in Appendix E.
 EOF
 
-  section "9. Windows SDK .NET Projection (Microsoft.Windows.SDK.NET.Ref 10.0.19041.57) - Microsoft Software License Terms"
+  section "9. Windows SDK .NET Projection (Microsoft.Windows.SDK.NET.Ref 10.0.19041.87) - Microsoft Software License Terms"
   cat <<'EOF'
 Copyright (c) Microsoft Corporation. All rights reserved.
 Redistributed under the Microsoft Software License Terms for the Windows SDK.
@@ -113,7 +115,7 @@ EOF
   emit_file "$P/microsoft.web.webview2/1.0.3179.45/NOTICE.txt"
 
   section "付録 D. .NET - THIRD-PARTY-NOTICES.TXT"
-  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.13/THIRD-PARTY-NOTICES.TXT"
+  emit_file "$P/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT"
 
   section "付録 E. Windows App SDK - NOTICE.txt"
   # 部品のうち Base の NOTICE.txt が SDK 全体の表示（WinUI の NOTICE.txt の内容も含む）
