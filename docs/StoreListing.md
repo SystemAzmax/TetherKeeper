@@ -1,4 +1,4 @@
-# Microsoft Store の申請内容（1.0.0）
+# Microsoft Store の申請内容
 
 Partner Center で申請するときに入れる内容です。
 手順は [StoreReleaseKit の NewAppGuide.md](https://github.com/SystemAzmax/StoreReleaseKit/blob/main/NewAppGuide.md) の「6. Partner Center で申請する」に従い、ここには TetherKeeper で入れる値だけを書きます。

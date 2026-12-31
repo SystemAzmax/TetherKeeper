@@ -1,7 +1,7 @@
 # ビルド方法
 
 ビルドと実行、MSIX パッケージの作り方は、[README_ja.md](../README_ja.md) の「ビルドと実行」と「MSIX でのインストール」にあります。
-ここでは、リリースのときに確かめる、アプリ名・画面の文言・バージョン・リリースノート・ライセンス表示の扱いをまとめます。
+ここでは、リリースのときに確かめる、アプリ名・画面の文言・バージョン・リリースノート・ライセンス表示・アイコンの扱いをまとめます。
 
 ## アプリ名（日本語名と英語名）
 
@@ -50,7 +50,7 @@
 ## 画面の文言（日本語と英語）
 
 画面・ログ・通知・入力エラーの文言は、リソースファイル（.resx）に置いています。
-使う言語は、設定画面の「言語（Language）」で選びます（設定の `Language`）。
+使う言語は、設定画面の「言語」にある「表示の言語」で選びます（設定の `Language`）。
 既定の「Windows の設定に合わせる」では、Windows の表示言語（`CultureInfo.CurrentUICulture`）が日本語なら日本語、それ以外は英語になります。
 選んだ言語は、起動のいちばん初めに設定ファイルから読んで反映します（`AppLanguageStartup`）。画面の文言はページを作るときに読み込むため、言語を変えたらアプリを再起動します（言語は選ぶとすぐに保存され、設定画面に出る「今すぐ再起動」で切り替わります）。
 
@@ -147,6 +147,27 @@ NuGet パッケージを追加・更新したときや、.NET MAUI・.NET のラ
   `tools\notices\licenses` に置いて、そこから取っています。
 - Win2D、Windows App SDK、Windows SDK の .NET 向けプロジェクションは、パッケージにライセンスの本文が無いため、
   ライセンス条項の名前と URL を載せています。
+
+## アイコンとパッケージ画像の作り直し
+
+exe とタスクトレイのアイコン（`appicon.ico`）と、ストア版のパッケージ画像（タイル、ストアのロゴ、起動画面）は、
+ビルドのときに MAUI が次の SVG から作ります。作られた画像は、リポジトリには入れません。
+
+| ファイル（`TetherKeeper\Resources`） | 内容 |
+| --- | --- |
+| `AppIcon\appicon.svg` | アイコンの背景 |
+| `AppIcon\appiconfg.svg` | アイコンの絵。背景の上に重ねます |
+| `Splash\splash.svg` | 起動画面の絵。アイコンの絵と同じものです |
+
+1. SVG を直します。絵を変えるときは、`appiconfg.svg` と `splash.svg` の両方を直します。
+   起動画面の背景の色は、`TetherKeeper.csproj` の `MauiSplashScreen` の `Color` で指定しています。
+2. `TetherKeeper\bin` と `TetherKeeper\obj` を削除してから、ビルドします。
+   MAUI は `appiconfg.svg` の変更に気付かないため、削除しないと前の画像のまま残ります。
+3. `TetherKeeper\bin\Debug\net10.0-windows10.0.19041.0\win-x64` の `appicon.ico` と `appicon*.png` を開いて、変わったことを確かめます。
+4. ストアのスクリーンショットにもアイコンが写るため、次の節の手順で撮り直します。
+
+- `Package.appxmanifest` の画像の指定は、`$placeholder$.png` のままにします。ビルドのときに、MAUI が作った画像の名前に置き換わります。
+- StoreReleaseKit の `tools\icon` のスクリプトは、このアプリでは使いません。
 
 ## ストア登録情報のスクリーンショット
 

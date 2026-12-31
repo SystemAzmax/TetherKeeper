@@ -138,10 +138,12 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   ├─ Services              KeepAliveWorker / SettingsService / LogService / KeepAliveStrategyResolver / DataUsageTracker
 │   │                        FailureAlertTracker（連続失敗と復旧を通知するかの判定）
 │   │                        NetworkAutoControl（接続中のネットワークに応じた開始・停止）
+│   │                        ConnectionCostWatcher（Windows のデータの上限とローミングの通知、上限を超えたときの停止）/ TrafficEstimate（通信量の目安の計算）
 │   │                        AutoStopScheduler（自動停止の予約と解除）
 │   │                        ResultHistory / ResultCsv（通信の結果の履歴の記録・集計・書き出し）
 │   │                        AppDisplayName（日本語名と英語名の切り替え）/ AppAboutInfo（「このアプリについて」の本文と、「アプリの情報」のボタンが開くページの URL）
-│   │                        AppLanguageStartup（設定で選んだ表示言語を起動時に反映）
+│   │                        AppLanguageStartup（設定で選んだ表示言語を起動時に反映）/ AppearanceSettingsModel（外観と表示の言語の選択と保存）
+│   │                        UniformWrapGrid（「アプリの情報」のボタンの並べ方の計算）
 │   ├─ Strategies            Ping / HttpHead / TcpConnect の各 KeepAliveStrategy
 │   ├─ Configuration         DI 登録（AddKeepAliveCore）と KeepAliveOptions
 │   └─ Resources             CoreStrings.resx（英語）/ CoreStrings.ja.resx（日本語）: ログ・エラー・通知の文言
@@ -162,13 +164,13 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 ├─ docs/UserGuide_ja.md      使い方ガイド（英語版は UserGuide.md）
 ├─ docs/ReleaseNotes_ja.md   リリースノート（英語版は ReleaseNotes.md）
 ├─ docs/PrivacyPolicy.md     プライバシーポリシー
-├─ docs/BuildGuide.md        アプリ名・バージョン・リリースノート・ライセンス表示・ストアのスクリーンショットの扱い
+├─ docs/BuildGuide.md        アプリ名・バージョン・リリースノート・ライセンス表示・アイコン・ストアのスクリーンショットの扱い
 ├─ docs/StoreListing.md      Microsoft Store の申請で Partner Center に入れる内容
 └─ docs/設計判断.md           方式比較・スリープ時の挙動・フレームワーク選定
 ```
 
 設計の背景と、指示書との差異（.NET 10 を採用した理由など）は [docs/設計判断.md](docs/設計判断.md) にまとめています。
-アプリ名（日本語名と英語名）、バージョンの上げ方、リリースノートの書き方、ライセンス表示の更新は [docs/BuildGuide.md](docs/BuildGuide.md) にまとめています。
+アプリ名（日本語名と英語名）、バージョンの上げ方、リリースノートの書き方、ライセンス表示の更新、アイコンの作り直しは [docs/BuildGuide.md](docs/BuildGuide.md) にまとめています。
 
 ## 通信方式を追加するには
 

@@ -139,10 +139,12 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 │   ├─ Services              KeepAliveWorker / SettingsService / LogService / KeepAliveStrategyResolver / DataUsageTracker
 │   │                        FailureAlertTracker (decides when to notify about failures and recovery)
 │   │                        NetworkAutoControl (starts and stops depending on the connected network)
+│   │                        ConnectionCostWatcher (notifies about the Windows data limit and roaming, and stops when the limit is exceeded) / TrafficEstimate (estimates the data usage)
 │   │                        AutoStopScheduler (schedules and cancels the auto stop)
 │   │                        ResultHistory / ResultCsv (records, counts, and exports the history of results)
 │   │                        AppDisplayName (switches between the Japanese and English names) / AppAboutInfo (text for "About this app" and URLs of the pages opened from "App information")
-│   │                        AppLanguageStartup (applies the language chosen in the settings at startup)
+│   │                        AppLanguageStartup (applies the language chosen in the settings at startup) / AppearanceSettingsModel (selects and saves the theme and display language)
+│   │                        UniformWrapGrid (calculates how the "App information" buttons are arranged)
 │   ├─ Strategies            KeepAliveStrategy for Ping / HttpHead / TcpConnect
 │   ├─ Configuration         DI registration (AddKeepAliveCore) and KeepAliveOptions
 │   └─ Resources             CoreStrings.resx (English) / CoreStrings.ja.resx (Japanese): text for logs, errors, and notifications
@@ -163,13 +165,13 @@ powershell -ExecutionPolicy Bypass -File build\Publish-Msix.ps1 -NewCertificate
 ├─ docs/UserGuide.md         User guide (Japanese version: UserGuide_ja.md)
 ├─ docs/ReleaseNotes.md      Release notes (Japanese version: ReleaseNotes_ja.md)
 ├─ docs/PrivacyPolicy.md     Privacy policy
-├─ docs/BuildGuide.md        App names, versions, release notes, license notices, and Store screenshots (in Japanese)
+├─ docs/BuildGuide.md        App names, versions, release notes, license notices, icons, and Store screenshots (in Japanese)
 ├─ docs/StoreListing.md      Content to enter in Partner Center for the Microsoft Store submission (in Japanese, with English listing text)
 └─ docs/設計判断.md           Design decisions (in Japanese)
 ```
 
 The background of the design is described in [docs/設計判断.md](docs/設計判断.md) (in Japanese).
-How to handle the app names (Japanese and English), raise the version, write the release notes, and update the license notices is described in [docs/BuildGuide.md](docs/BuildGuide.md) (in Japanese).
+How to handle the app names (Japanese and English), raise the version, write the release notes, update the license notices, and recreate the icons is described in [docs/BuildGuide.md](docs/BuildGuide.md) (in Japanese).
 
 ## Adding a Method
 
