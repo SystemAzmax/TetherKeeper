@@ -38,6 +38,35 @@ public class UniformWrapLayoutTests
     }
 
     [Fact]
+    public void Arrange_WithoutMeasure_FitsColumnsInBounds()
+    {
+        // 上限の 3 列ではなく、配置する幅に収まる 2 列になる
+        var layout = CreateLayout(6);
+
+        Arrange(layout, new Rect(0, 0, 108, 76));
+
+        Assert.Equal(
+            [
+                new Rect(0, 0, 50, 20), new Rect(58, 0, 50, 20),
+                new Rect(0, 28, 50, 20), new Rect(58, 28, 50, 20),
+                new Rect(0, 56, 50, 20), new Rect(58, 56, 50, 20),
+            ],
+            GetFrames(layout));
+    }
+
+    [Fact]
+    public void Arrange_SlightlyNarrowerThanMeasured_KeepsColumns()
+    {
+        // 画面の拡大率に合わせた丸めなどで、測ったときより少し狭い場所に配置されても、列の数を変えない
+        var layout = CreateLayout(6);
+        Measure(layout, 166);
+
+        Arrange(layout, new Rect(0, 0, 165.5, 48));
+
+        Assert.Equal(ThreeColumns, GetFrames(layout));
+    }
+
+    [Fact]
     public void Arrange_ChildrenAddedAfterEmptyMeasure_MeasuresWithBounds()
     {
         var layout = CreateLayout(0);

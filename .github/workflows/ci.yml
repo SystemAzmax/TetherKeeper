@@ -40,12 +40,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # MAUI ワークロードが不要なテストを先に実行し、失敗を早く知らせる
-      - name: 単体テスト
-        run: dotnet test KeepAlive.Tests -c Release
-
+      # アプリのほかに、テスト (画面のレイアウトを確かめるもの) のビルドにも要るため、先に入れる
       - name: MAUI ワークロードのインストール
         run: dotnet workload install maui-windows
+
+      - name: 単体テスト
+        run: dotnet test KeepAlive.Tests -c Release
 
       # アプリのプロジェクトを、Windows 向けのターゲット フレームワークを指定してビルドする
       - name: Windows 版のビルド
