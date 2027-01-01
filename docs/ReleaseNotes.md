@@ -4,6 +4,7 @@ English | [日本語](ReleaseNotes_ja.md)
 
 ## 1.3.0
 
+```text
 New features
 
 - Added a "Release notes" button under "App information" on the Settings screen, so you can see what changed in each version.
@@ -14,9 +15,11 @@ Improvements
 
 - The buttons under "App information" now have the same width and are arranged side by side. When the window isn't wide enough, they wrap to the next row so that their text isn't cut off.
 - "About this app" now shows only the version number.
+```
 
 ## 1.2.0
 
+```text
 New features
 
 - The Data usage area on the Monitor screen now shows what Windows knows about your internet connection: whether it's metered, its data limit and usage, and whether you're roaming. When you're near or over the data limit, or roaming, the tray menu shows it too.
@@ -30,9 +33,11 @@ Improvements
 Fixes
 
 - Fixed an issue where the Monitor screen could keep showing the seconds until the next run right after you stopped the keep-alive.
+```
 
 ## 1.1.0
 
+```text
 New features
 
 - Choose the appearance (Use Windows setting, Light, or Dark) on the Settings screen. The change takes effect right away.
@@ -40,7 +45,10 @@ New features
 Improvements
 
 - Choose the display language (Use Windows setting, 日本語, or English) under "Language" on the Settings screen. Your choice is saved right away, and the language changes when you select "Restart now".
+```
 
 ## 1.0.0
 
+```text
 Initial release.
+```
